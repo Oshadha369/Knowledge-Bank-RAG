@@ -1,0 +1,386 @@
+# Knowledge Bank: Development Plan
+
+The master roadmap. Decisions (D-), proposals (P-) and questions (Q-) are in [DESIGN.md](DESIGN.md). FR/NFR numbers refer to `files/1_SRS_Software_Requirements_Specification.docx`.
+
+## 1. Current status
+
+**As of 9 December 2026:** documentation foundation written. No application code exists and no dependency is installed. No phase is authorized.
+
+**Decisions recorded 9 December 2026:** specifications approved as baseline (D-17); owner creates the Git/GitHub repository (D-18); CI in FE-1, no deployment without approval (D-19); license policy accepted (D-20).
+
+**Next:** the owner creates the repository in this folder and explicitly authorizes FE-1.
+
+Found on the development machine:
+
+| Tool | State |
+| --- | --- |
+| Node.js | 24.22.3 (the specification's CI example uses 22; choose one in FE-1) |
+| pnpm | 12.26.0 |
+| Docker | 29.9.3 (needed only for the backend) |
+| Git | 2.56.1; this folder is not yet a repository |
+| Python | Not found; 3.11 needed only for the backend |
+
+Package versions will be recorded here when installed.
+
+### Phase overview
+
+| Phase | Name | Status |
+| --- | --- | --- |
+| DOC | Documentation foundation | Awaiting acceptance |
+| **Frontend** | | |
+| FE-1 | Repository and frontend foundation | Not started |
+| FE-2 | API contract and mock API | Not started |
+| FE-3 | Shared UI component system | Not started |
+| FE-4 | Layout, navigation and shelves | Not started |
+| FE-5 | Authentication and account | Not started |
+| FE-6 | Document management | Not started |
+| FE-7 | Document upload | Not started |
+| FE-8 | Document viewer | Not started |
+| FE-9 | Highlights, notes and bookmarks | Not started |
+| FE-10 | RAG chat and streaming | Not started |
+| FE-11 | Chat history and conversations | Not started |
+| FE-12 | Responsive, accessibility and polish | Not started |
+| FE-13 | Frontend validation and sign-off | Not started |
+| **Backend** | **Locked: needs explicit approval** | |
+| BE-0 | Risk spike | Locked |
+| BE-1 | Backend foundation | Locked |
+| BE-2 | Database and migrations | Locked |
+| BE-3 | Authentication and authorization | Locked |
+| BE-4 | Shelf, document and storage APIs | Locked |
+| BE-5 | Ingestion and processing | Locked |
+| BE-6 | Embeddings and vector storage | Locked |
+| BE-7 | Retrieval and RAG pipeline | Locked |
+| BE-8 | Chat API and streaming | Locked |
+| BE-9 | Annotation and account APIs | Locked |
+| BE-10 | Integration, security and deployment | Locked |
+
+Statuses: Not started, In progress, Awaiting acceptance, Done, Locked. Only the owner's acceptance makes a phase Done.
+
+## 2. How phases work
+
+1. The owner authorizes one phase.
+2. The agent implements it, validates it, reports and stops.
+3. The owner reviews, pushes to GitHub, and authorizes the next phase.
+
+**Every frontend phase must also meet this baseline**, which is not repeated below:
+
+- Lint, typecheck, tests, production build and Playwright pass; axe reports no violations on new screens.
+- Loading, empty, error and success states exist.
+- New screens work by keyboard and at desktop, tablet and phone widths.
+- Documentation matches the result.
+
+The source plan has five frontend sprints (F1–F5) and six backend sprints (B1–B6). They are split here into smaller phases to suit the approve-and-push workflow. Mocking comes early because every screen depends on it.
+
+## 3. Frontend phases
+
+### FE-1: Repository and frontend foundation
+
+| | |
+| --- | --- |
+| Objectives | A clean, strict workspace that later phases build on |
+| Scope | pnpm + Turborepo monorepo; Next.js app; strict TypeScript; Tailwind and shadcn/ui setup; ESLint and formatting; Vitest, Testing Library, Playwright, axe; `.gitignore`, `.env.example`, README; GitHub Actions web CI (no deployment, D-19) |
+| Dependencies | DOC accepted; repository created by the owner (D-18) |
+| Deliverables | A running placeholder page; scripts for dev, lint, typecheck, test, build and e2e; pinned versions recorded in section 1 |
+| Testing | One sample unit, component, e2e and axe test |
+| Acceptance | A fresh clone installs and passes every script; no backend code |
+| Status | Not started |
+
+### FE-2: API contract and mock API
+
+| | |
+| --- | --- |
+| Objectives | Let the whole frontend work without a backend, through the same interface the backend will provide |
+| Scope | `contracts/openapi.yaml`; generated types; API client; TanStack Query setup; MSW handlers; persistent mock store; seed data; mock SSE with delays and failures; SSE parser |
+| Dependencies | FE-1; Q-05 to Q-08; P-02, P-04 |
+| Deliverables | Draft contract; mock API covering every endpoint; public-domain sample PDFs; a way to reset and to trigger errors |
+| Testing | Contract linting; parser tests (split chunks, multi-byte text, errors, missing `done`); handler tests |
+| Acceptance | Every contract endpoint answers; data survives reload; mock mode works in dev and production builds; no mock code outside `src/mocks` |
+| Status | Not started |
+
+### FE-3: Shared UI component system
+
+| | |
+| --- | --- |
+| Objectives | A consistent, simple, accessible look |
+| Scope | Design tokens; typography; shadcn/ui primitives; shared empty, error, loading, confirm, badge and toast components; Storybook only if it proves useful |
+| Dependencies | FE-1; Q-11 |
+| Deliverables | Visual options for the owner; chosen tokens; a component gallery page |
+| Testing | Component tests for interaction and keyboard; contrast checks |
+| Acceptance | Owner approves the look; text meets AA contrast; targets are at least 44 px; no one-off colors |
+| Status | Not started |
+
+### FE-4: Layout, navigation and shelves
+
+| | |
+| --- | --- |
+| Objectives | Move around the library easily |
+| Scope | App shell; persistent shelf sidebar; library home; create, rename, recolor, delete and move shelves (FR-010 to FR-013); empty chat panel with launcher and split layout |
+| Dependencies | FE-2, FE-3; P-01, P-05 |
+| Deliverables | Navigable app with working shelves |
+| Testing | Shelf e2e, including duplicate name and delete warning; layout tests |
+| Acceptance | Switching shelves takes one click; deleting states the number of books; the split divider works by mouse and keyboard |
+| Status | Not started |
+
+### FE-5: Authentication and account
+
+| | |
+| --- | --- |
+| Objectives | Complete sign-in and account flows against a mock |
+| Scope | Sign up, sign in, sign out, reset password, verify email, Google button; signed-in guard; display name, usage, account deletion (FR-001 to FR-005, FR-050); AI-provider consent text; data export if Q-08 includes it |
+| Dependencies | FE-4; Q-08; P-08 |
+| Deliverables | Auth and account screens; auth adapter with mock implementation |
+| Testing | Form validation; e2e for each flow, wrong password and expired session |
+| Acceptance | All flows work in mock mode; no real passwords stored; account deletion needs explicit confirmation |
+| Status | Not started |
+
+### FE-6: Document management
+
+| | |
+| --- | --- |
+| Objectives | Find and manage books |
+| Scope | Grid and list views; processing status; rename, move, delete, download, retry; name search in a shelf and across the library (FR-014, FR-021 to FR-024, FR-026). Text search (FR-027, Could) only if the owner asks |
+| Dependencies | FE-4 |
+| Deliverables | Shelf screen with all document actions |
+| Testing | Component tests for every status; e2e for each action; long names and large shelves |
+| Acceptance | Every status is clear without relying on color; failed actions lose nothing; deletion confirms first |
+| Status | Not started |
+
+### FE-7: Document upload
+
+| | |
+| --- | --- |
+| Objectives | Make adding books effortless |
+| Scope | Drag-and-drop and picker, multiple files; type, size and quota checks; progress; background processing (FR-020, FR-021, FR-025, FR-050, FR-052) |
+| Dependencies | FE-6 |
+| Deliverables | Upload dialog and progress display |
+| Testing | Validation tests; e2e for success, wrong type, too large, over quota, failed upload and reload during processing |
+| Acceptance | One bad file does not stop the others; each rejection says why; status is right after reload; uploaded PDFs can be opened later in FE-8 |
+| Status | Not started |
+
+### FE-8: Document viewer
+
+| | |
+| --- | --- |
+| Objectives | Comfortable in-page reading |
+| Scope | Start with a short highlight-coordinate prototype (risk R06). Then: full-width PDF viewer, zoom, fit to width, page navigation, remembered position, split with chat panel (FR-030, FR-031, FR-036, FR-037, FR-041) |
+| Dependencies | FE-6, FE-7 |
+| Deliverables | Viewer screen; confirmed highlight approach |
+| Testing | Coordinate unit tests; e2e for navigation, zoom, position and `?page=` links; a document of 300 or more pages |
+| Acceptance | Opens in the same page; text is selectable; long documents scroll smoothly; corrupt files show a friendly error |
+| Status | Not started |
+
+### FE-9: Highlights, notes and bookmarks
+
+| | |
+| --- | --- |
+| Objectives | Let readers mark up and remember |
+| Scope | Colored highlights; notes on highlights; bookmarks; document and library notes; annotation side panel (FR-032 to FR-035) |
+| Dependencies | FE-8; P-03 |
+| Deliverables | Annotation tools and panel; notes screen |
+| Testing | e2e create, edit, delete and reload; position checks at 50%, 100% and 200% zoom, after resize and on rotated pages |
+| Acceptance | Annotations survive reload and stay on their text at every tested zoom; all annotations are reachable by keyboard |
+| Status | Not started |
+
+### FE-10: RAG chat and streaming
+
+| | |
+| --- | --- |
+| Objectives | Ask questions and trust the answers |
+| Scope | Chat panel; streamed answers; mention several documents; citations that open the page; stop, regenerate, copy; not-found, quota and provider errors (FR-040, FR-041, FR-043 to FR-046, FR-048, FR-049). Grounding is simulated until the backend |
+| Dependencies | FE-8; Q-05, Q-06; P-06 |
+| Deliverables | Working single-conversation chat |
+| Testing | Stream-state tests; e2e for mentions, citations, stop, error and retry; lost connection |
+| Acceptance | Asking about two books cites only those two; a citation opens the right page beside the chat; stopping keeps partial text; mention picker works by keyboard |
+| Status | Not started |
+
+### FE-11: Chat history and conversations
+
+| | |
+| --- | --- |
+| Objectives | Keep several conversations |
+| Scope | List, create, switch, rename, delete; message history; follow-ups (FR-042, FR-047); citations to deleted books |
+| Dependencies | FE-10; Q-07 |
+| Deliverables | Conversation list and management |
+| Testing | e2e for each action, reload, switching during a stream, and long histories |
+| Acceptance | Conversations persist and never mix; switching mid-answer loses nothing |
+| Status | Not started |
+
+### FE-12: Responsive, accessibility and polish
+
+| | |
+| --- | --- |
+| Objectives | Raise the whole app to release quality. Each phase already meets the baseline; this is the audit across all of them |
+| Scope | Every screen at phone, tablet and desktop; WCAG 2.1 AA audit; first-use guide; performance; wording (NFR-001, NFR-005, NFR-006, NFR-010) |
+| Dependencies | FE-5, FE-9, FE-11 |
+| Deliverables | Audit results and fixes; first-use guide |
+| Testing | axe on all screens; manual keyboard and screen-reader pass; 200% zoom; Chromium, Firefox and WebKit |
+| Acceptance | No serious accessibility issue; pages load in under 2 seconds in mock mode on a typical connection |
+| Status | Not started |
+
+### FE-13: Frontend validation and sign-off
+
+| | |
+| --- | --- |
+| Objectives | Prove the frontend is complete |
+| Scope | Check every UI requirement; usability test with 3–5 target users (arranged by the owner); fix defects; freeze contract v1.0; preview deployment only if separately approved |
+| Dependencies | FE-12 |
+| Deliverables | Requirement checklist; test report; contract v1.0; final prototype |
+| Testing | Full suite, plus a scripted manual run of the SRS acceptance criteria that apply to the UI |
+| Acceptance | All Must UI requirements demonstrated; no Critical or Major defects; **owner signs off** |
+| Status | Not started |
+
+> **Gate.** Sign-off on FE-13 does not authorize the backend. The owner must approve backend development separately.
+
+## 4. Backend phases (planned only, locked)
+
+This section is a roadmap. Nothing in it may be started without the owner's explicit approval. Details will be refined then.
+
+### BE-0: Risk spike
+
+| | |
+| --- | --- |
+| Objectives | Test the riskiest assumptions before building |
+| Scope | Throwaway: upload one PDF, extract, embed, store, answer one question with a citation; check models, terms, limits and licenses |
+| Dependencies | FE-13; backend approval; Q-03, Q-04, Q-10, Q-17; P-09 |
+| Deliverables | Findings and recommended changes; chosen models and libraries |
+| Testing | Measured latency and quality on real, messy documents |
+| Acceptance | Each question answered with evidence; contract changes agreed |
+| Status | Locked |
+
+### BE-1: Backend foundation
+
+| | |
+| --- | --- |
+| Objectives | A runnable, testable API skeleton |
+| Scope | FastAPI project; configuration; error envelope; logging with request IDs; health endpoint; Docker Compose; API CI |
+| Dependencies | BE-0 |
+| Deliverables | `apps/api` running locally with Swagger |
+| Testing | pytest, Ruff, mypy; startup fails on missing configuration |
+| Acceptance | One command starts the stack; CI is green |
+| Status | Locked |
+
+### BE-2: Database and migrations
+
+| | |
+| --- | --- |
+| Objectives | A safe, versioned schema |
+| Scope | SQLAlchemy models; Alembic migrations; pgvector; indexes; row-level security |
+| Dependencies | BE-1; Q-14, Q-16 |
+| Deliverables | Full schema, including fields added by Q-05 |
+| Testing | Migrate up and down on a pgvector container; policy tests with the real application role |
+| Acceptance | Cross-user access fails at database level |
+| Status | Locked |
+
+### BE-3: Authentication and authorization
+
+| | |
+| --- | --- |
+| Objectives | Only owners reach their data |
+| Scope | Supabase Auth; JWT verification; user context; rate limits; real auth adapter in the web app (FR-001 to FR-003) |
+| Dependencies | BE-2; Q-15 |
+| Deliverables | Protected API; working sign-in |
+| Testing | Expired, forged and wrong-audience tokens; cross-user tests |
+| Acceptance | Other users' resources always return 404; only health is public |
+| Status | Locked |
+
+### BE-4: Shelf, document and storage APIs
+
+| | |
+| --- | --- |
+| Objectives | Real library management |
+| Scope | Shelf and document endpoints; R2 signed URLs; upload completion; quotas; file cleanup |
+| Dependencies | BE-3 |
+| Deliverables | Endpoints matching the contract, with a stub worker |
+| Testing | Contract tests; quotas; type spoofing; idempotent completion |
+| Acceptance | Upload reaches Ready through the stub; deletion leaves no files |
+| Status | Locked |
+
+### BE-5: Ingestion and processing
+
+| | |
+| --- | --- |
+| Objectives | Turn any supported file into readable pages and text |
+| Scope | Queue and worker; PDF conversion; extraction; OCR; chunking; retries; sandbox limits (FR-037, FR-052, NFR-007) |
+| Dependencies | BE-4; Q-03, Q-09 |
+| Deliverables | Worker handling all six formats |
+| Testing | Sample set including scans, tables, corrupt and hostile files |
+| Acceptance | Page numbers are right; failures give a friendly reason and keep the original |
+| Status | Locked |
+
+### BE-6: Embeddings and vector storage
+
+| | |
+| --- | --- |
+| Objectives | Make document text searchable by meaning |
+| Scope | Embedding provider; batching and backoff; vector storage; re-embedding job |
+| Dependencies | BE-5; Q-04, Q-10 |
+| Deliverables | Documents embedded on ingestion |
+| Testing | Fake provider in CI; rate-limit and partial-failure tests |
+| Acceptance | A 50-page text PDF is searchable within 2 minutes (NFR-002) |
+| Status | Locked |
+
+### BE-7: Retrieval and RAG pipeline
+
+| | |
+| --- | --- |
+| Objectives | Find the right passages and ground the answer |
+| Scope | Hybrid search; fusion; mention filter; question rewriting; prompt; citations; not-found handling; evaluation set |
+| Dependencies | BE-6; Q-13, Q-16, Q-18; test questions from the owner |
+| Deliverables | RAG service; evaluation suite in CI |
+| Testing | Recall and citation accuracy; unanswerable questions; prompt injection; cross-user retrieval |
+| Acceptance | At least 85% on agreed measures (NFR-012); mentions never leak other documents |
+| Status | Locked |
+
+### BE-8: Chat API and streaming
+
+| | |
+| --- | --- |
+| Objectives | Deliver answers live |
+| Scope | Chat and message endpoints; SSE; stop and regenerate; history; caching; daily quota |
+| Dependencies | BE-7 |
+| Deliverables | Chat API matching the contract |
+| Testing | Event order, disconnect, provider failure, quota |
+| Acceptance | First token within 3 seconds for 90% of questions (NFR-001); reload shows the same answer |
+| Status | Locked |
+
+### BE-9: Annotation and account APIs
+
+| | |
+| --- | --- |
+| Objectives | Complete the contract |
+| Scope | Highlights, bookmarks, notes, reading state, search, profile and usage, account deletion, export if Q-08 includes it |
+| Dependencies | BE-4 for annotations; BE-8 for usage and full deletion |
+| Deliverables | All remaining endpoints |
+| Testing | Contract and ownership tests; complete deletion |
+| Acceptance | The API matches `openapi.yaml`; deletion removes all user data |
+| Status | Locked |
+
+### BE-10: Integration, security and deployment
+
+| | |
+| --- | --- |
+| Objectives | A safe production release |
+| Scope | Switch the web app to the real API; e2e on staging; security review; load test; backups; Sentry; CI/CD; privacy policy and terms; user guide and runbook; beta; launch |
+| Dependencies | BE-1 to BE-9 |
+| Deliverables | Staging, then production; operating documentation |
+| Testing | Full Playwright suite on staging; OWASP checklist; scans; restore and rollback drills |
+| Acceptance | No Critical or Major defects; all SRS Must requirements pass; restore proven; owner approves go-live |
+| Status | Locked |
+
+## 5. Requirement coverage
+
+| Requirements | Frontend | Backend |
+| --- | --- | --- |
+| FR-001 to FR-005 Account | FE-5 | BE-3, BE-9 |
+| FR-010 to FR-013 Shelves | FE-4 | BE-4 |
+| FR-014, FR-022 to FR-024, FR-026 Manage documents | FE-6 | BE-4, BE-5, BE-9 |
+| FR-020, FR-021, FR-025 Upload and status | FE-6, FE-7 | BE-4, BE-5 |
+| FR-027 Search inside text (Could) | Deferred unless requested | BE-9 |
+| FR-030, FR-031, FR-036, FR-037 Viewer | FE-8 | BE-4, BE-5, BE-9 |
+| FR-032 to FR-035 Annotations | FE-9 | BE-9 |
+| FR-040, FR-041 Chat layout | FE-4, FE-8, FE-10 | None |
+| FR-042, FR-047 Conversations | FE-11 | BE-7, BE-8 |
+| FR-043 to FR-046, FR-048, FR-049 Answers | FE-10 | BE-7, BE-8 |
+| FR-050 Limits | FE-5, FE-7, FE-10 | BE-3, BE-4, BE-8, BE-9 |
+| FR-051 Friendly errors | Every phase | BE-1 |
+| FR-052 Background processing | FE-7 | BE-5 |
