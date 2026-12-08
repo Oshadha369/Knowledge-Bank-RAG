@@ -4,3 +4,6 @@ node_modules
 playwright-report
 test-results
 *.md
+
+packages/api-types/src/schema.d.ts
+apps/web/public/mockServiceWorker.js

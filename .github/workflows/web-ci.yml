@@ -3,7 +3,7 @@ name: web-ci
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, develop, "feature/**", "bug/**"]
 
 permissions:
   contents: read
@@ -25,6 +25,11 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm format:check
+      - run: pnpm lint:contract
+      - name: Generated API types are up to date
+        run: |
+          pnpm generate:api-types
+          git diff --exit-code -- packages/api-types
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
