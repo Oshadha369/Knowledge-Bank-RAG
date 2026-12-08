@@ -1,0 +1,90 @@
+I thought of developing a knowledge bank with an integrated rag system.
+The app functionality:
+In this system the uses can create separate directories and add any documents/educational materials (that could be .docx, .pdf, excel file, power point or any document) or retrieve them from there. And there will be chat icon where user can ask any questions from the agent and it will answer based on the document the user have uploaded. And user can mention the documents and ask specific question only applies to that mentioned document. And user should be able to mention multiple documents at ones if they needed. This web app is like this, it is like a library. The users will create separate directories same as the book shelfs in a library. And the documents will be the books in that shelf. There can be many book shelf, and there will be many books in this library. The user can read these books (view the document in the same space without opening a new tab or the default document viewer) and changing there name, or removing the books (deleting the documents). And when viewing these documents it can get the full page width. And the use should be able highlight any thing, add notes in the documents, keep short notes, and add bookmarks, and zoom in and zoom out the document. As for the AI chatbot, there will be small icon at the bottom right corner. When clicking on that icon it will open the chat space, it will take half of the page (right half). And the user can use multiple chats at ones. Same way in many AI agents, such as Gemini, chatgpt, Claude, etc. If the user open the chat while previewing any document, document will take the left half of the page and the chat box will get the right half of the page.
+The web app design:
+This app should not be too technical with too many settings and options. This knowledge bank should be easy to use for someone with little knowledge of the technology. And The icons should be large so it is easy to interact with. And app should use a light (white) theme instead of a dark theme. And it should be easy to navigate inside the app. Like the switch between directories (bookshelves).
+Technology:
+Web Client	Next.js (App Router) / React (Vite), TypeScript, Tailwind CSS, shadcn/ui	Vercel (Edge Network)
+Mobile Client	React Native via Expo, TypeScript, NativeWind	Expo Application Services (EAS)
+Backend API & Orchestration	FastAPI (Python 3.11) / Node.js (Fastify/Express), Docker	Render, Fly.io, Hetzner VPS, or AWS Lightsail
+Relational & Vector Store	PostgreSQL 16 + pgvector (psycopg3 binary driver)	Supabase (Supavisor Connection Pooler, Port 6543)
+Object Storage (Docs/Files)	S3-compatible Object Storage (@aws-sdk/client-s3)	Cloudflare R2 (10 GB Free Tier, Zero Egress)
+AI & Embeddings Engine	Google Gemini 2.5/1.5 Flash + text-embedding-004	Google AI Studio / Gemini API
+CI/CD, Evals & Monitoring	GitHub Actions (CI Evals), Docker, Sentry Error Tracking	GitHub Runners, Sentry Cloud
+
+1. Architectural Overview & Paradigm
+The system follows a modern, containerized, API-driven architecture designed to meet rigorous enterprise engineering standards while maintaining a lean, zero-overhead operational footprint ($0 development budget). Rather than creating tightly coupled monoliths, the architecture establishes a decoupled, microservice-first design where client applications (Web and Mobile), standalone backend APIs, and vector AI engines operate with clear contract boundaries.
+•	Stateless Microservice AI: The core RAG and synthesis engine operates as an isolated, containerized service with standardized REST endpoints, enabling web clients, mobile apps, or background job runners to utilize vector retrieval and AI inference without client-side bloat.
+•	Managed Relational & Vector Persistence: Supabase is leveraged strictly as a managed PostgreSQL 16 database, utilizing native pgvector extensions (HNSW indexing) and the Supavisor connection pooler to prevent exhausting free-tier connection limits.
+•	Zero-Egress Object Storage: Cloudflare R2 provides high-capacity, zero-egress S3-compatible file storage for raw documents, receipts, and export artifacts, bypassing traditional cloud bandwidth charges.
+•	Turborepo Monorepo Architecture: A unified monorepo coordinates client apps, backend services, shared schemas, and CI pipelines with fast incremental builds and universal type-safety.
+2. Stack at a Glance
+Layer / Subsystem	Selected Technology	Hosting / Infrastructure Provider
+Web Client	Next.js (App Router) / React (Vite), TypeScript, Tailwind CSS, shadcn/ui	Vercel (Edge Network)
+Mobile Client	React Native via Expo, TypeScript, NativeWind	Expo Application Services (EAS)
+Backend API & Orchestration	FastAPI (Python 3.11) / Node.js (Fastify/Express), Docker	Render, Fly.io, Hetzner VPS, or AWS Lightsail
+Relational & Vector Store	PostgreSQL 16 + pgvector (psycopg3 binary driver)	Supabase (Supavisor Connection Pooler, Port 6543)
+Object Storage (Docs/Files)	S3-compatible Object Storage (@aws-sdk/client-s3)	Cloudflare R2 (10 GB Free Tier, Zero Egress)
+AI & Embeddings Engine	Google Gemini 2.5/1.5 Flash + text-embedding-004	Google AI Studio / Gemini API
+CI/CD, Evals & Monitoring	GitHub Actions (CI Evals), Docker, Sentry Error Tracking	GitHub Runners, Sentry Cloud
+3. Client-Side Technologies (Web & Mobile)
+3.1 Web Application
+•	Core Framework: Next.js (App Router) or React powered by Vite for instant Hot Module Replacement (HMR) and optimized client bundling.
+•	Language: TypeScript (Strict mode enabled) ensuring complete type parity with shared API contracts.
+•	Styling & Component Library: Tailwind CSS configured with custom Design Tokens, paired with accessible unstyled primitives from shadcn/ui.
+•	Data Fetching & Server State: TanStack Query (React Query) managing asynchronous cache synchronization, background refetching, and optimistic UI updates for query responses.
+•	Form State & Client Validation: React Hook Form integrated with Zod validation schemas to catch malformed input prior to network dispatch.
+•	Interactive UI Primitives: Lucide React icons and accessible Popovers/Sheets for provenance citation rendering.
+•	Hosting Platform: Vercel Edge Network providing global sub-100ms asset delivery.
+3.2 Mobile Application
+•	Core Framework: React Native powered by Expo for rapid cross-platform deployment across iOS and Android from a single codebase.
+•	Language: TypeScript.
+•	Styling: NativeWind (Tailwind CSS engine compiled for native yoga layout tree).
+•	Data Fetching & State: TanStack Query (React Query) matching the web client architecture.
+•	Secure Local Storage: Expo SecureStore for encrypted hardware-backed storage of session tokens and local user preferences.
+•	Build & Distribution Pipeline: Expo Application Services (EAS) for automated cloud native builds and OTA (Over-The-Air) updates.
+4. Backend API & AI Orchestration Layer
+4.1 Core API Service & Runtimes
+•	High-Performance AI Backend: FastAPI (Python 3.11) with native asynchronous event loops, automatic OpenAPI/Swagger interactive documentation at /docs, and native Pydantic v2 validation. Alternatively deployable via Node.js (Fastify/Express) for high-concurrency microservice gateways.
+•	Containerization & Isolation: Multi-stage Dockerfile based on slim base images, utilizing non-root runtime users and layer caching for ultra-light production builds.
+•	Schema Validation & Contract Guards: Strict dual-schema enforcement using Pydantic v2 (Python) and Zod (TypeScript) ensuring end-to-end data integrity.
+•	Security Middleware: Header-based token verification (X-API-Key / Bearer JWT), Tenant Context extraction (X-Tenant-Context), and strict Role-Based Access Control (RBAC).
+•	Rate Limiting & Abuse Defense: In-memory Token Bucket rate limiting (60 requests/minute per IP) to safeguard free-tier AI quotas and protect against Denial of Wallet (DoW) attacks.
+•	Hosting Platform: Docker-ready platforms such as Render, Fly.io, Hetzner VPS, or AWS Lightsail.
+4.2 Database Interfacing & Drivers
+•	PostgreSQL Driver: psycopg3 (binary) paired with pgvector-python for high-throughput C-extension database connectivity and native numpy/vector serialization.
+•	ORM / Query Builder Option: Drizzle ORM (for TypeScript/Node.js microservices) or SQLModel/SQLAlchemy Core with connection pooling.
+5. Data Layer (Relational Database & Cloud Storage)
+5.1 Relational & Vector Database
+•	Database Provider: Supabase (Managed PostgreSQL 16+ engine).
+•	Vector Search Extension: pgvector (v0.6+) utilizing HNSW (Hierarchical Navigable Small World) indexing with Cosine Distance (<=>) operator.
+•	Connection Architecture: Supavisor Connection Pooler (Port 6543) operating in Transaction Mode to allow hundreds of concurrent client connections without exceeding PostgreSQL max_connections limits.
+•	Data Integrity & Constraints: Foreign key cascades (ON DELETE CASCADE), check constraints, and PostgreSQL GIN indexes on chunk metadata.
+•	Authentication Subsystem: Supabase Auth for user identity issuance, OAuth provider routing, and JWT session handling.
+5.2 Object Storage (Documents, Files & Receipts)
+•	Cloud Storage Provider: Cloudflare R2.
+•	API Compatibility: AWS S3 SDK protocol compatible (@aws-sdk/client-s3).
+•	Zero-Egress Financial Advantage: Provides 10 GB of perpetual free storage and zero bandwidth egress fees, bypassing the strict 1 GB free bucket limits of standard cloud DBs.
+•	Pre-Signed Direct Uploads: Backend generates secure, short-lived pre-signed PUT URLs; client uploads raw files directly to R2, eliminating server memory buffering.
+6. Intelligence, CI/CD Evals & Monitoring
+6.1 AI & Embedding Engine
+•	LLM Provider: Google Gemini API (via google-genai SDK).
+•	Target Synthesis Model: Google Gemini 2.5 Flash / 1.5 Flash (optimized for sub-second latency and zero cost on Google AI Studio).
+•	Target Embedding Model: Google text-embedding-004 generating 768-dimensional normalized dense vectors.
+•	Contract Enforcement: Strict JSON Response Schema mode (Structured Outputs) ensuring answers strictly follow the GroundedAnswer contract.
+6.2 Continuous Integration & Automated Evals (The AI Engineer Gate)
+•	CI Runner: GitHub Actions automated workflow triggered on push and pull requests.
+•	Ephemeral Vector Environment: Spins up a healthy pgvector/pgvector:pg16 container on ubuntu-latest runners.
+•	Automated Benchmark Suite: Executes eval_rag.py against ground-truth and negative-trap test cases; strictly blocks PR merges if factual recall or citation integrity falls below 100%.
+6.3 Observability & Error Tracking
+•	Runtime Error Tracking: Sentry SDK integrated across the Web frontend, Mobile app, and Backend service to trace unhandled exceptions and API failures.
+•	Performance Tracing: Logging of end-to-end P95 retrieval latency, chunk query counts, and token utilization.
+user redis for caching.
+if possible to view apis use swagger ui.
+Other questions:
+When creating a rag system like this do we have consider factors such as microservices, mcp servers, and any other standard technology i should know about?
+And can we use Kubernetes, nginx for this project?
+Instead of gemini ai is it possible to use llama. Which is the best option, since we want free resources and options?
+when creating the folder structure which structure should we use?
+
+Can you give me a evaluation report on the above system and its choices. When creating this report add you recommendations and thoughts as well. And give it as a .docx file so that i can download it.

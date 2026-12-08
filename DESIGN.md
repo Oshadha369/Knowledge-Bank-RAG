@@ -1,0 +1,379 @@
+# Knowledge Bank: Design
+
+How the system is built and why. [PLAN.md](PLAN.md) says when; [CLAUDE.md](CLAUDE.md) and [GEMINI.md](GEMINI.md) say how agents must work.
+
+**Nothing described here is implemented yet** (9 December 2026).
+
+| Label | Meaning |
+| --- | --- |
+| Confirmed (D-) | Set by the owner or the specifications in `files/` |
+| Proposed (P-) | Recommended here; needs the owner's approval |
+| Open (Q-) | Missing or contradictory; needs the owner's decision |
+
+Text without a label summarizes the specifications and is confirmed. The specifications are marked "Draft for review"; the owner approved them as the baseline (D-17), with the corrections recorded here.
+
+## 1. System architecture
+
+A web app, one API service and one background worker. The API and worker share a codebase (modular monolith).
+
+```mermaid
+flowchart TD
+  B[Browser: Next.js app] -->|REST + SSE, JWT| API[FastAPI /api/v1]
+  B -->|sign in| SA[Supabase Auth]
+  B -->|signed upload and view URLs| R2[(Cloudflare R2)]
+  API --> PG[(PostgreSQL + pgvector)]
+  API --> RD[(Redis)]
+  API -->|answers, query embeddings| AI[Gemini]
+  RD -->|jobs| W[Ingestion worker]
+  W --> R2
+  W --> PG
+  W -->|embeddings| AI
+```
+
+During frontend development, MSW in the browser stands in for everything the Next.js app talks to.
+
+| Component | Responsibility |
+| --- | --- |
+| Web app | All user interface; uploads files directly to storage |
+| API | Auth checks, business rules, signed URLs, retrieval, chat streaming |
+| Worker | PDF conversion, text extraction, OCR, chunking, embeddings |
+| PostgreSQL | Relational data, vectors, full-text search, row-level security |
+| R2 | Original files and PDF renditions, in a private bucket |
+| Redis | Job queue, rate limits, cache |
+
+## 2. Frontend architecture
+
+### 2.1 Layers
+
+```text
+route (app/)  →  feature component  →  feature hook  →  API client  →  /api/v1
+                                                                         ↑ MSW in mock mode
+```
+
+Each layer calls only the next. The folder layout is in CLAUDE.md section 6.
+
+### 2.2 Routes (Proposed, P-01)
+
+| Route | Screen |
+| --- | --- |
+| `/sign-in`, `/sign-up`, `/forgot-password`, `/reset-password`, `/verify-email` | Authentication |
+| `/library` | Home: all shelves |
+| `/shelves/[shelfId]` | Books on a shelf |
+| `/documents/[documentId]?page=12` | Viewer; `page` makes citations linkable |
+| `/notes` | Short notes |
+| `/account` | Name, usage, account deletion |
+
+Chat has no route. The panel lives in the signed-in layout, so a conversation survives navigation.
+
+### 2.3 Layout
+
+| Situation | Large screen | Small screen |
+| --- | --- | --- |
+| Library | Shelf sidebar always visible | Shelf navigation always reachable |
+| Document open | Full page width | Full width |
+| Chat open | Right half | Full-screen sheet |
+| Document and chat open | Document left, chat right, draggable divider | Chat sheet over the document |
+
+The chat launcher sits at the bottom right.
+
+### 2.4 State
+
+| State | Home | Examples |
+| --- | --- | --- |
+| Server data | TanStack Query | shelves, documents, highlights, chats |
+| Shared UI state | Zustand | chat open, split ratio, selected mentions |
+| Location | URL | shelf, document, page |
+| Forms | React Hook Form + Zod | sign-in, rename |
+| Streaming answer | Chat feature state; becomes query data when complete | partial text |
+
+- Query keys come from one factory per feature.
+- Rename, recolor, highlight and bookmark update optimistically and roll back on failure. Deletes wait for the server.
+- While a document is processing, poll its status. Stop at ready or failed (FR-052).
+
+### 2.5 Mock layer
+
+- The OpenAPI contract produces the TypeScript types that both the client and the MSW handlers use.
+- An environment variable selects mock or real mode (D-07).
+- The mock store persists in the browser so annotations survive a reload; a reset restores the seed data. Proposed: IndexedDB, because uploaded PDFs are too large for localStorage (P-02).
+- Uploaded PDFs display as themselves. Other formats display a prepared sample PDF, because conversion is backend work. The UI must not imply the file was really converted.
+- Mock answers are scripted. They demonstrate the interface, not answer quality.
+
+Technical points to prove early:
+
+- fetch does not report upload progress, so uploads need XMLHttpRequest; check progress events with MSW active.
+- Preview deployments run production builds, so MSW must start there too in mock mode.
+
+## 3. UI design principles
+
+The user is a student or professional with little technical knowledge.
+
+1. **A library, not a file manager.** Shelves and books; plain words.
+2. **White, calm, high contrast.** One light theme.
+3. **Large and labeled.** Targets at least 44 px; primary icons carry text.
+4. **Few choices.** One obvious main action per screen; secondary actions in a menu.
+5. **Always know where you are.** Shelves stay visible; the current one is marked.
+6. **Safe.** Destructive actions state their consequence. Deleting a shelf names how many books go with it (FR-011).
+
+Shared components: shadcn/ui primitives in `components/ui`; above them one each of page header, empty state, error state, loading skeleton, confirm dialog, status badge and toast. Features compose these rather than restyle them.
+
+Colors, type and spacing become design tokens in FE-3, where the owner approves the look (Q-11).
+
+### 3.1 Loading, empty and error states
+
+| Situation | Behavior |
+| --- | --- |
+| First load | Skeleton shaped like the content |
+| Background refresh | Keep showing existing data |
+| Action in progress | Disable its control and show progress there |
+| Empty | Say what belongs here and offer the action that adds it |
+| Field error | Message beside the field |
+| Action failed | Toast with retry; input is kept |
+| Screen failed to load | Error state with retry; navigation still works |
+| Session expired | Go to sign-in, then return to the same place |
+| Quota reached | Say which limit and what to do |
+
+Errors arrive as `{ error: { code, message, request_id, details } }`. The UI maps known `code` values to friendly text, with a generic fallback.
+
+| API status | Shown as |
+| --- | --- |
+| `uploading` | Uploading |
+| `processing` | Reading |
+| `ready` | Ready |
+| `failed` | Failed, with reason and Retry |
+
+## 4. Viewer and highlighting
+
+- react-pdf renders a page canvas and a selectable text layer, with our highlight layer alongside. No third-party highlighter.
+- Every format is viewed as a PDF, so there is one viewer (FR-037).
+- Render only pages near the viewport, so long documents stay responsive.
+- Last page and zoom are saved per document (FR-036).
+
+A highlight stores its page and rectangles relative to page size, so it is correct at any zoom:
+
+```json
+{ "page": 12, "color": "yellow", "text_excerpt": "movement of water",
+  "rects": [{ "x": 0.12, "y": 0.34, "w": 0.30, "h": 0.02 }], "note": "Exam question" }
+```
+
+1. On selection, read the client rectangles and group them by page.
+2. Divide by the rendered page's width and height.
+3. Merge rectangles on the same line; drop empty ones.
+4. Draw as percentages of the page box.
+
+A selection across pages becomes one highlight per page (P-03). Test at several zoom levels and on rotated pages (risk R06). Scanned pages have no text to select, so highlighting them depends on OCR producing a text layer (Q-09).
+
+## 5. API communication
+
+REST + JSON under `/api/v1`, with SSE for answers. `Authorization: Bearer <token>`. Lists return `{ items, next_cursor }`. Another user's resource returns 404.
+
+| Area | Endpoints |
+| --- | --- |
+| Account | `GET, PATCH, DELETE /me`; `GET /health` (public) |
+| Shelves | `GET, POST /shelves`; `PATCH, DELETE /shelves/{id}` |
+| Documents | `GET /shelves/{id}/documents`; `POST /documents/upload-url`; `GET, PATCH, DELETE /documents/{id}`; `POST /documents/{id}/complete`, `/retry`; `GET /documents/{id}/view-url`, `/download-url`; `GET /search` |
+| Annotations | `GET, POST /documents/{id}/highlights`, `/bookmarks`; `PATCH, DELETE /highlights/{id}`; `DELETE /bookmarks/{id}`; `GET, POST /notes`; `PATCH, DELETE /notes/{id}`; `GET, PUT /documents/{id}/reading-state` |
+| Chat | `GET, POST /chats`; `PATCH, DELETE /chats/{id}`; `GET, POST /chats/{id}/messages`; `POST /chats/{id}/messages/{id}/stop` |
+
+Initial limits, all adjustable: 60 requests a minute; 10 chat messages a minute and about 100 a day; 50 MB per file; about 1 GB per user.
+
+Q-05 lists gaps to close when `openapi.yaml` is written.
+
+## 6. Upload and processing
+
+```mermaid
+sequenceDiagram
+  participant B as Browser
+  participant A as API
+  participant S as R2
+  participant W as Worker
+  B->>A: POST /documents/upload-url
+  A-->>B: document + signed PUT URL
+  B->>S: PUT file
+  B->>A: POST /documents/{id}/complete
+  A->>W: queue job
+  W->>S: read original, write PDF
+  W->>W: extract or OCR, chunk, embed
+  W->>A: chunks saved, status ready
+  B->>A: poll GET /documents/{id}
+```
+
+- The browser checks type and size first for quick feedback; the server checks again, including file signature.
+- Chunks are about 500–1,000 tokens with overlap and keep page numbers for citations.
+- Three automatic attempts, then Failed until the user retries. The original is never lost (NFR-007).
+- Conversion runs as non-root with macros disabled and CPU, memory and time limits.
+
+## 7. Retrieval and answers
+
+1. Rewrite a follow-up into a standalone question using recent history.
+2. Search only this user's chunks, two ways: vector similarity and full-text.
+3. If documents are mentioned, search only those.
+4. Merge with reciprocal rank fusion; reranking is optional.
+5. Send the passages to the model, delimited and labeled as data. The model has no tools.
+6. Stream the answer. Save text, citations and token usage.
+
+If the passages do not contain the answer, the assistant says so (FR-043). The LLM, embedder, storage and queue sit behind interfaces.
+
+## 8. Chat streaming
+
+The client uses `fetch`, not `EventSource`, because the request is a POST with headers.
+
+| Event | Data | Client action |
+| --- | --- | --- |
+| `token` | `{ text }` | Append |
+| `citation` | `{ document_id, page, quote }` | Add a source |
+| `done` | `{ message_id, tokens_in, tokens_out }` | Finalize; refresh messages |
+| `error` | `{ code, message }` | Keep partial text; offer retry |
+
+```mermaid
+stateDiagram-v2
+  [*] --> Idle
+  Idle --> Waiting: send
+  Waiting --> Streaming: first token
+  Waiting --> Failed: error
+  Waiting --> Stopped: stop
+  Streaming --> Idle: done
+  Streaming --> Stopped: stop
+  Streaming --> Failed: error or lost connection
+  Stopped --> Idle
+  Failed --> Waiting: retry
+```
+
+- The parser handles events split across network chunks, multi-byte characters and unknown event types. It is a pure function with its own tests.
+- A stream that ends without `done` counts as failed.
+- Stop aborts the request; the server saves the partial answer as incomplete.
+- Batch token updates so long answers do not re-render on every token. Auto-scroll only if the reader is already at the bottom.
+- Screen readers hear the finished answer, not each token.
+
+## 9. Backend architecture
+
+Planned only. Modules: auth, shelves, documents, ingestion, retrieval, chat, annotations, usage.
+
+```text
+router (HTTP only)  →  service (rules)  →  repository (SQL)
+                             ↓
+                  provider interfaces: LLM, embedder, storage, queue
+```
+
+The API is async. Conversion and OCR run only in the worker. Configuration is validated at startup.
+
+## 10. Database and vectors
+
+UUID keys, UTC timestamps. Full columns are in `files/5_Database_Design.docx`.
+
+```mermaid
+erDiagram
+  profiles ||--o{ shelves : has
+  profiles ||--o{ documents : has
+  profiles ||--o{ chats : has
+  profiles ||--o{ notes : has
+  profiles ||--o{ usage_events : has
+  shelves ||--o{ documents : holds
+  documents ||--o{ document_chunks : has
+  documents ||--o{ ingestion_jobs : has
+  documents ||--o{ highlights : has
+  documents ||--o{ bookmarks : has
+  documents |o--o{ notes : has
+  chats ||--o{ messages : has
+  messages ||--o{ message_mentions : has
+  documents ||--o{ message_mentions : in
+```
+
+- Embeddings are `vector(768)` with an HNSW cosine index. Each chunk records its embedding model, so documents can be re-embedded.
+- A GIN index on a `tsvector` column serves keyword search.
+- Deletes cascade; the API or worker removes the stored files.
+- Alembic manages the schema. Migrations stay compatible with the previous release so a rollback is safe.
+
+## 11. Security
+
+- **Ownership:** the user ID comes from the token, never the request body. The API filters by it, and row-level security checks again.
+- **Files:** private bucket, short-lived signed URLs, type allow-list. Uploads are never executed or rendered as HTML.
+- **AI:** document text is untrusted; retrieval is limited to the user's data; quotas cap cost.
+- **Web:** CSP, CORS allow-list, sanitized Markdown.
+- **Logs:** never contain document text, prompts or tokens.
+
+Mock sign-in is not security: until the backend exists, the prototype must hold no real private documents.
+
+## 12. Accessibility
+
+Target WCAG 2.1 AA (NFR-006).
+
+- Everything works by keyboard, including the split divider, mention picker, highlight menu and dialogs.
+- Focus moves into dialogs and the chat panel when they open, and returns when they close.
+- Highlight colors have names, and highlights are also listed as text.
+- Status changes are announced. `prefers-reduced-motion` is respected.
+- Layouts work at 200% browser zoom.
+
+## 13. Confirmed decisions
+
+| ID | Decision | Why |
+| --- | --- | --- |
+| D-01 | Finish the frontend before the backend; backend needs separate approval | Owner's rule. Raises rework risk (R01); the contract and realistic mocks reduce it |
+| D-02 | Next.js App Router rather than Vite | Routing, layouts, simple Vercel deployment |
+| D-03 | FastAPI rather than Node | Better document and OCR libraries |
+| D-04 | Modular monolith + worker; no microservices or Kubernetes | Unnecessary at this scale |
+| D-05 | View every format as PDF | One viewer, one highlight model |
+| D-06 | OpenAPI contract is the only source of API types | Prevents mock, client and server drifting apart |
+| D-07 | Mock at the network with MSW, switched by environment variable | Application code stays unchanged when the backend arrives |
+| D-08 | Fetch API data in the browser, not in Server Components | Browser MSW cannot intercept server-side requests; data is private per user anyway. Follows from D-07 |
+| D-09 | TanStack Query for server data, Zustand for UI state | No duplicate copies to keep in step |
+| D-10 | Relative highlight coordinates | Correct at any zoom |
+| D-11 | SSE rather than WebSockets | One-way stream over plain HTTP |
+| D-12 | Hybrid search in PostgreSQL | Better exact-term recall; no separate vector database |
+| D-13 | Direct-to-storage uploads | Saves API memory and bandwidth |
+| D-14 | Provider interface, Gemini by default | Models and free tiers change (R03) |
+| D-15 | Monorepo: pnpm + Turborepo | Shared contract and tooling |
+| D-16 | Light theme, web only for version 1 | Owner's requirement and agreed scope |
+| D-17 | The nine specifications in `files/` are the approved baseline, with the corrections in this document | Owner decision, 9 December 2026 |
+| D-18 | The owner creates and manages the Git and GitHub repository; agents never commit or push. `~$*` Word lock files are git-ignored | Owner decision, 9 December 2026 |
+| D-19 | GitHub Actions web CI starts in FE-1. No deployment (Vercel or otherwise) without separate approval | Owner decision, 9 December 2026 |
+| D-20 | License policy in CLAUDE.md section 9 | Owner decision, 9 December 2026 |
+
+## 14. Proposals awaiting approval
+
+| ID | Proposal | Why | Needed by |
+| --- | --- | --- | --- |
+| P-01 | Route map in section 2.2 | Not specified | FE-4 |
+| P-02 | IndexedDB for the mock store | Holds uploaded PDFs across reloads | FE-2 |
+| P-03 | Split cross-page selections per page | A highlight stores one page | FE-9 |
+| P-04 | `openapi-typescript` + `openapi-fetch` for the typed client | Small and generated; no hand-written client | FE-2 |
+| P-05 | shadcn/ui's resizable panels for the split view | Accessible divider, consistent with the stack | FE-4 |
+| P-06 | Markdown answers, without raw HTML | Safe, readable lists and headings | FE-10 |
+| P-08 | Auth behind one small adapter: mock now, Supabase later | Auth is not in the API contract, so MSW types do not cover it | FE-5 |
+| P-09 | Move the risk spike from Phase 0 to the first backend phase (BE-0) | D-01 forbids it earlier; the cost is later discovery of problems | BE-0 |
+
+## 15. Open questions
+
+### Before or during the frontend
+
+| ID | Question | Recommendation | Needed by |
+| --- | --- | --- | --- |
+| Q-05 | Contract gaps (list below) | Resolve while writing `openapi.yaml` | FE-2 |
+| Q-06 | With no mentions, does chat search the library or the current shelf (FR-049)? | Whole library, with a visible "This shelf only" choice | FE-2 |
+| Q-07 | Deleting a book must remove its chat references (FR-023), but saved citations keep quotes. Remove them? | Remove the quotes; show "Book deleted" | FE-2 |
+| Q-08 | Data export is a Must (NFR-004) but has no screen or endpoint | Decide whether it is in version 1; if so, add "Download my data" to Account | FE-2 |
+| Q-11 | Visual direction: brand colors, typeface, logo? | Show 2–3 options in FE-3 | FE-3 |
+
+**Q-05 contract gaps**
+
+- `stop` needs a message ID, but the client learns it only from `done`. Send a `start` event with the ID first.
+- Nothing supports regenerate (FR-048).
+- `reading-state` has no table or columns.
+- A stopped answer is "marked incomplete", but `messages` has no such field.
+- No endpoint lists documents across shelves, which the mention picker needs.
+- Citations have no position, so inline markers like [1] are impossible.
+- Shelf color is "hex or palette key"; choose palette key.
+
+### Before the backend
+
+| ID | Question | Recommendation |
+| --- | --- | --- |
+| Q-03 | PyMuPDF is AGPL or commercial; using it could oblige us to publish our source | Evaluate `pypdfium2` and `pypdf` (permissive) |
+| Q-04 | NFR-004 says files never train models, but Gemini's unpaid tier may use submitted content to improve products | Check current terms; likely paid tier for real user data. Conflicts with zero budget |
+| Q-09 | Scanned PDFs need a text layer for highlighting | Have OCR produce a searchable PDF |
+| Q-10 | `Prompt.txt` names Gemini 1.5/2.5 and text-embedding-004, which are retired or at risk | Choose current models in BE-0; confirm 768 dimensions |
+| Q-13 | Answers must be schema-validated JSON and also stream as text; partial JSON is not displayable | Stream text with source markers; validate citations at the end |
+| Q-14 | Row-level security uses `auth.uid()`, which is empty over a direct SQLAlchemy connection, and a privileged role skips the policies | Non-privileged role; set user claims per transaction; test it. Also add policies for `profiles` and `ingestion_jobs`, which the policy list omits |
+| Q-15 | Tokens are in "HTTP-only cookies or Supabase storage", but JavaScript cannot read HTTP-only cookies to send a Bearer header | Supabase's managed session plus strict CSP |
+| Q-16 | NFR-008 (1,000 users × 100,000 chunks) is 100 million vectors, far beyond a free tier; filtered HNSW search can also miss results | Set a realistic target; test filtered recall |
+| Q-17 | ARQ/RQ, Redis and the local S3 emulator (MinIO) need license and maintenance checks; PostgreSQL 16 needs an availability check | Verify in BE-0 |
+| Q-18 | Evaluation threshold: 100% in `Prompt.txt`, 85% in the SRS | Use 85% |
