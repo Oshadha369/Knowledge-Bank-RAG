@@ -1,0 +1,49 @@
+# dependencies and build output
+node_modules/
+.pnpm-store/
+.next/
+out/
+dist/
+build/
+coverage/
+.turbo/
+*.tsbuildinfo
+next-env.d.ts
+
+# environment and secrets (only .env.example is committed)
+.env
+.env.*
+!.env.example
+
+# tests
+playwright-report/
+test-results/
+blob-report/
+/playwright/.cache/
+
+# logs and editor/OS files
+*.log
+npm-debug.log*
+pnpm-debug.log*
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Python (backend, later)
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local-only source material: specification Word files and the original prompt
+/files/
+/Prompt.txt
+*.docx
+~$*
+
+# Local tool state
+.claude/settings.local.json
