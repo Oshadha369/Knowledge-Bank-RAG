@@ -1,0 +1,1331 @@
+openapi: 3.1.0
+info:
+  title: Knowledge Bank API
+  version: 0.1.0
+  description: |
+    Contract for the Knowledge Bank web app. The frontend, the mock server (MSW) and the
+    future backend all use this file. It is a draft until the frontend is signed off (FE-13),
+    when it is frozen as 1.0.
+
+    Conventions: snake_case JSON, UUID ids, ISO-8601 UTC timestamps, cursor pagination.
+    A resource that belongs to another user is reported as 404.
+    Sign-in and sign-up are handled by the auth provider, not by this API.
+
+    Every endpoint can also answer 429 (`rate_limited`) or 5xx (`internal_error`,
+    `provider_unavailable`) with the standard `ErrorResponse` body. These are not repeated
+    on each operation.
+servers:
+  - url: /api/v1
+security:
+  - bearerAuth: []
+
+tags:
+  - name: Account
+  - name: Shelves
+  - name: Documents
+  - name: Annotations
+  - name: Chat
+
+paths:
+  /health:
+    get:
+      tags: [Account]
+      operationId: getHealth
+      summary: Public health check
+      security: []
+      responses:
+        "200":
+          description: The service is running.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: { type: string, const: ok }
+
+  /me:
+    get:
+      tags: [Account]
+      operationId: getMe
+      summary: Current profile and usage
+      responses:
+        "200":
+          description: The profile.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Profile" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    patch:
+      tags: [Account]
+      operationId: updateMe
+      summary: Update the display name
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProfileUpdate" }
+      responses:
+        "200":
+          description: The updated profile.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Profile" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+    delete:
+      tags: [Account]
+      operationId: deleteMe
+      summary: Delete the account and all data
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AccountDelete" }
+      responses:
+        "204": { description: The account was deleted. }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+
+  /me/export:
+    get:
+      tags: [Account]
+      operationId: exportMyData
+      summary: Download all of the user's data (NFR-004)
+      responses:
+        "200":
+          description: Everything the user stored, as JSON.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataExport" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /shelves:
+    get:
+      tags: [Shelves]
+      operationId: listShelves
+      summary: List shelves with document counts
+      parameters:
+        - { $ref: "#/components/parameters/Limit" }
+        - { $ref: "#/components/parameters/Cursor" }
+      responses:
+        "200":
+          description: Shelves in sidebar order.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ShelfPage" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+    post:
+      tags: [Shelves]
+      operationId: createShelf
+      summary: Create a shelf
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ShelfCreate" }
+      responses:
+        "201":
+          description: The new shelf.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Shelf" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+
+  /shelves/{shelf_id}:
+    parameters:
+      - { $ref: "#/components/parameters/ShelfId" }
+    patch:
+      tags: [Shelves]
+      operationId: updateShelf
+      summary: Rename, recolor, change icon or position
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ShelfUpdate" }
+      responses:
+        "200":
+          description: The updated shelf.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Shelf" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+    delete:
+      tags: [Shelves]
+      operationId: deleteShelf
+      summary: Delete a shelf and every document on it
+      responses:
+        "204": { description: The shelf and its documents were deleted. }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /shelves/{shelf_id}/documents:
+    parameters:
+      - { $ref: "#/components/parameters/ShelfId" }
+    get:
+      tags: [Documents]
+      operationId: listShelfDocuments
+      summary: List the documents on a shelf, newest first
+      parameters:
+        - { $ref: "#/components/parameters/Limit" }
+        - { $ref: "#/components/parameters/Cursor" }
+        - name: q
+          in: query
+          description: Case-insensitive filter on the document name.
+          schema: { type: string, maxLength: 200 }
+      responses:
+        "200":
+          description: A page of documents.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DocumentPage" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /search:
+    get:
+      tags: [Documents]
+      operationId: searchDocuments
+      summary: Find documents across the library by name
+      description: |
+        Also feeds the @mention picker: call it with no `q` to list every document,
+        or with `status=ready` to list the documents chat can use.
+        Searching inside document text (FR-027, Could) is not part of version 1.
+      parameters:
+        - { $ref: "#/components/parameters/Limit" }
+        - { $ref: "#/components/parameters/Cursor" }
+        - name: q
+          in: query
+          description: Case-insensitive filter on the document name.
+          schema: { type: string, maxLength: 200 }
+        - name: shelf_id
+          in: query
+          description: Only documents on this shelf.
+          schema: { type: string, format: uuid }
+        - name: status
+          in: query
+          description: Only documents in this state.
+          schema: { $ref: "#/components/schemas/DocumentStatus" }
+      responses:
+        "200":
+          description: A page of documents.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DocumentPage" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+
+  /documents/upload-url:
+    post:
+      tags: [Documents]
+      operationId: createUpload
+      summary: Create a document record and get a pre-signed upload URL
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UploadRequest" }
+      responses:
+        "201":
+          description: The new document (status `uploading`) and where to upload the file.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UploadTicket" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/QuotaExceeded" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+
+  /documents/{id}:
+    parameters:
+      - { $ref: "#/components/parameters/Id" }
+    get:
+      tags: [Documents]
+      operationId: getDocument
+      summary: Document details and processing status
+      responses:
+        "200":
+          description: The document.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Document" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [Documents]
+      operationId: updateDocument
+      summary: Rename a document or move it to another shelf
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DocumentUpdate" }
+      responses:
+        "200":
+          description: The updated document.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Document" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+    delete:
+      tags: [Documents]
+      operationId: deleteDocument
+      summary: Delete a document, its file, search data and annotations
+      description: |
+        Chat messages that cited the document are kept; their citation switches to
+        `document_available: false` and the quote is removed.
+      responses:
+        "204": { description: The document was deleted. }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /documents/{id}/complete:
+    parameters:
+      - { $ref: "#/components/parameters/Id" }
+    post:
+      tags: [Documents]
+      operationId: completeUpload
+      summary: Tell the API the file upload finished; starts processing
+      description: Safe to call twice; a repeat call changes nothing.
+      responses:
+        "202":
+          description: Processing started.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DocumentStatusResult" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /documents/{id}/retry:
+    parameters:
+      - { $ref: "#/components/parameters/Id" }
+    post:
+      tags: [Documents]
+      operationId: retryDocument
+      summary: Retry processing of a failed document
+      responses:
+        "202":
+          description: Processing started again.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DocumentStatusResult" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /documents/{id}/view-url:
+    parameters:
+      - { $ref: "#/components/parameters/Id" }
+    get:
+      tags: [Documents]
+      operationId: getViewUrl
+      summary: Short-lived URL of the PDF the viewer shows
+      responses:
+        "200":
+          description: The URL.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SignedUrl" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /documents/{id}/download-url:
+    parameters:
+      - { $ref: "#/components/parameters/Id" }
+    get:
+      tags: [Documents]
+      operationId: getDownloadUrl
+      summary: Short-lived URL of the original file
+      responses:
+        "200":
+          description: The URL.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SignedUrl" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /documents/{id}/highlights:
+    parameters:
+      - { $ref: "#/components/parameters/Id" }
+    get:
+      tags: [Annotations]
+      operationId: listHighlights
+      summary: List the highlights of a document
+      parameters:
+        - { $ref: "#/components/parameters/Limit" }
+        - { $ref: "#/components/parameters/Cursor" }
+      responses:
+        "200":
+          description: Highlights ordered by page.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HighlightPage" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [Annotations]
+      operationId: createHighlight
+      summary: Create a highlight
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/HighlightCreate" }
+      responses:
+        "201":
+          description: The new highlight.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Highlight" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+
+  /highlights/{id}:
+    parameters:
+      - { $ref: "#/components/parameters/Id" }
+    patch:
+      tags: [Annotations]
+      operationId: updateHighlight
+      summary: Change the color or note of a highlight
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/HighlightUpdate" }
+      responses:
+        "200":
+          description: The updated highlight.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Highlight" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+    delete:
+      tags: [Annotations]
+      operationId: deleteHighlight
+      summary: Delete a highlight
+      responses:
+        "204": { description: The highlight was deleted. }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /documents/{id}/bookmarks:
+    parameters:
+      - { $ref: "#/components/parameters/Id" }
+    get:
+      tags: [Annotations]
+      operationId: listBookmarks
+      summary: List the bookmarks of a document
+      parameters:
+        - { $ref: "#/components/parameters/Limit" }
+        - { $ref: "#/components/parameters/Cursor" }
+      responses:
+        "200":
+          description: Bookmarks ordered by page.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BookmarkPage" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [Annotations]
+      operationId: createBookmark
+      summary: Bookmark a page
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BookmarkCreate" }
+      responses:
+        "201":
+          description: The new bookmark.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Bookmark" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+
+  /bookmarks/{id}:
+    parameters:
+      - { $ref: "#/components/parameters/Id" }
+    delete:
+      tags: [Annotations]
+      operationId: deleteBookmark
+      summary: Delete a bookmark
+      responses:
+        "204": { description: The bookmark was deleted. }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /notes:
+    get:
+      tags: [Annotations]
+      operationId: listNotes
+      summary: List short notes
+      description: Without `document_id`, returns library notes and document notes together.
+      parameters:
+        - { $ref: "#/components/parameters/Limit" }
+        - { $ref: "#/components/parameters/Cursor" }
+        - name: document_id
+          in: query
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Notes, most recently changed first.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NotePage" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+    post:
+      tags: [Annotations]
+      operationId: createNote
+      summary: Create a note, for a document or for the whole library
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NoteCreate" }
+      responses:
+        "201":
+          description: The new note.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Note" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+
+  /notes/{id}:
+    parameters:
+      - { $ref: "#/components/parameters/Id" }
+    patch:
+      tags: [Annotations]
+      operationId: updateNote
+      summary: Edit a note
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NoteUpdate" }
+      responses:
+        "200":
+          description: The updated note.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Note" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+    delete:
+      tags: [Annotations]
+      operationId: deleteNote
+      summary: Delete a note
+      responses:
+        "204": { description: The note was deleted. }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /documents/{id}/reading-state:
+    parameters:
+      - { $ref: "#/components/parameters/Id" }
+    get:
+      tags: [Annotations]
+      operationId: getReadingState
+      summary: Last page and zoom of a document
+      description: Returns the defaults (page 1, fit to width) if the document was never opened.
+      responses:
+        "200":
+          description: The reading state.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ReadingState" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [Annotations]
+      operationId: saveReadingState
+      summary: Save the last page and zoom of a document
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ReadingStateInput" }
+      responses:
+        "200":
+          description: The saved reading state.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ReadingState" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+
+  /chats:
+    get:
+      tags: [Chat]
+      operationId: listChats
+      summary: List chats, most recently active first
+      parameters:
+        - { $ref: "#/components/parameters/Limit" }
+        - { $ref: "#/components/parameters/Cursor" }
+      responses:
+        "200":
+          description: A page of chats.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ChatPage" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+    post:
+      tags: [Chat]
+      operationId: createChat
+      summary: Create a chat
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ChatCreate" }
+      responses:
+        "201":
+          description: The new chat.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Chat" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+
+  /chats/{chat_id}:
+    parameters:
+      - { $ref: "#/components/parameters/ChatId" }
+    patch:
+      tags: [Chat]
+      operationId: updateChat
+      summary: Rename a chat
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ChatUpdate" }
+      responses:
+        "200":
+          description: The updated chat.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Chat" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+    delete:
+      tags: [Chat]
+      operationId: deleteChat
+      summary: Delete a chat and its messages
+      responses:
+        "204": { description: The chat was deleted. }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /chats/{chat_id}/messages:
+    parameters:
+      - { $ref: "#/components/parameters/ChatId" }
+    get:
+      tags: [Chat]
+      operationId: listMessages
+      summary: Message history, oldest first
+      parameters:
+        - { $ref: "#/components/parameters/Limit" }
+        - { $ref: "#/components/parameters/Cursor" }
+      responses:
+        "200":
+          description: A page of messages with their citations.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MessagePage" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [Chat]
+      operationId: askQuestion
+      summary: Ask a question; the answer streams back
+      description: |
+        The response is a Server-Sent Events stream (see `ChatStreamEvent`). Events arrive in
+        this order: `start`, then any number of `token` and `citation`, then `done`.
+        `error` replaces `done` if generation fails. Failures before streaming begins
+        (quota, rate limit, unknown chat) are ordinary JSON error responses.
+
+        **Scope.** If `mentioned_document_ids` is not empty, only those documents are searched.
+        Otherwise the whole library is searched, or only `shelf_id` if given.
+
+        If the client closes the connection, the server stops and saves the partial answer
+        with `incomplete: true`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MessageCreate" }
+      responses:
+        "200":
+          description: The answer stream.
+          content:
+            text/event-stream:
+              schema: { $ref: "#/components/schemas/ChatStream" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/QuotaExceeded" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
+  /chats/{chat_id}/messages/{message_id}/stop:
+    parameters:
+      - { $ref: "#/components/parameters/ChatId" }
+      - { $ref: "#/components/parameters/MessageId" }
+    post:
+      tags: [Chat]
+      operationId: stopMessage
+      summary: Stop an answer that is being generated
+      description: |
+        `message_id` comes from the `start` event. The stream ends with `done` and
+        `incomplete: true`. Closing the stream has the same effect; this call is the explicit form.
+      responses:
+        "204": { description: "Generation stopped, or was already finished." }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /chats/{chat_id}/messages/{message_id}/regenerate:
+    parameters:
+      - { $ref: "#/components/parameters/ChatId" }
+      - { $ref: "#/components/parameters/MessageId" }
+    post:
+      tags: [Chat]
+      operationId: regenerateMessage
+      summary: Replace the last answer with a new one; the answer streams back
+      description: |
+        Only the last assistant message of a chat can be regenerated (otherwise 409).
+        The old answer is deleted and the stream starts with a new `message_id`.
+      responses:
+        "200":
+          description: The answer stream, same events as asking a question.
+          content:
+            text/event-stream:
+              schema: { $ref: "#/components/schemas/ChatStream" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/QuotaExceeded" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    Limit:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+    Cursor:
+      name: cursor
+      in: query
+      description: The `next_cursor` of the previous page.
+      schema: { type: string }
+    ShelfId:
+      name: shelf_id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    ChatId:
+      name: chat_id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    MessageId:
+      name: message_id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+
+  responses:
+    Unauthorized:
+      description: Not signed in, or the token expired (`token_missing`, `token_expired`).
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+    NotFound:
+      description: |
+        Not found, or not owned by the user (`shelf_not_found`, `document_not_found`,
+        `chat_not_found`, `message_not_found`, `highlight_not_found`, `bookmark_not_found`,
+        `note_not_found`).
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+    Conflict:
+      description: |
+        The request clashes with the current state (`shelf_name_taken`, `document_not_ready`,
+        `document_not_failed`, `upload_incomplete`, `bookmark_exists`, `message_not_regenerable`).
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+    ValidationError:
+      description: |
+        Invalid input (`validation_error`, `unsupported_file_type`, `file_too_large`,
+        `confirmation_required`). `error.details` names the fields at fault.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+    QuotaExceeded:
+      description: A storage or daily-question limit was reached (`quota_exceeded`).
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+    RateLimited:
+      description: Too many requests (`rate_limited`).
+      headers:
+        Retry-After:
+          description: Seconds to wait before trying again.
+          schema: { type: integer }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+
+  schemas:
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message, request_id]
+          properties:
+            code: { type: string, description: Stable machine-readable code. }
+            message: { type: string, description: Friendly text safe to show the user. }
+            request_id: { type: string }
+            details:
+              type: object
+              additionalProperties: true
+
+    Profile:
+      type: object
+      required:
+        - id
+        - email
+        - display_name
+        - storage_used_bytes
+        - storage_limit_bytes
+        - max_file_size_bytes
+        - questions_today
+        - questions_daily_limit
+        - created_at
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string, format: email }
+        display_name: { type: [string, "null"] }
+        storage_used_bytes: { type: integer, minimum: 0 }
+        storage_limit_bytes: { type: integer, minimum: 0 }
+        max_file_size_bytes: { type: integer, minimum: 0 }
+        questions_today: { type: integer, minimum: 0 }
+        questions_daily_limit: { type: integer, minimum: 0 }
+        created_at: { type: string, format: date-time }
+    ProfileUpdate:
+      type: object
+      required: [display_name]
+      properties:
+        display_name: { type: string, minLength: 1, maxLength: 80 }
+    AccountDelete:
+      type: object
+      required: [confirmation]
+      properties:
+        confirmation:
+          type: string
+          const: DELETE
+          description: The user must type the word DELETE.
+    DataExport:
+      type: object
+      required: [exported_at, profile, shelves, documents, highlights, bookmarks, notes, chats]
+      properties:
+        exported_at: { type: string, format: date-time }
+        profile: { $ref: "#/components/schemas/Profile" }
+        shelves:
+          type: array
+          items: { $ref: "#/components/schemas/Shelf" }
+        documents:
+          type: array
+          items: { $ref: "#/components/schemas/Document" }
+        highlights:
+          type: array
+          items: { $ref: "#/components/schemas/Highlight" }
+        bookmarks:
+          type: array
+          items: { $ref: "#/components/schemas/Bookmark" }
+        notes:
+          type: array
+          items: { $ref: "#/components/schemas/Note" }
+        chats:
+          type: array
+          items:
+            type: object
+            required: [chat, messages]
+            properties:
+              chat: { $ref: "#/components/schemas/Chat" }
+              messages:
+                type: array
+                items: { $ref: "#/components/schemas/Message" }
+
+    ShelfColor:
+      type: string
+      description: Palette key. The app maps it to an accessible color.
+      enum: [red, orange, yellow, green, teal, blue, purple, pink]
+    ShelfIcon:
+      type: string
+      description: Icon key. The app maps it to a Lucide icon.
+      enum:
+        [
+          book,
+          library,
+          graduation-cap,
+          flask-conical,
+          landmark,
+          briefcase,
+          calculator,
+          globe,
+          lightbulb,
+          heart,
+          music,
+          palette,
+        ]
+    Shelf:
+      type: object
+      required: [id, name, color, icon, position, document_count, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, minLength: 1, maxLength: 80 }
+        color: { $ref: "#/components/schemas/ShelfColor" }
+        icon: { $ref: "#/components/schemas/ShelfIcon" }
+        position: { type: integer, minimum: 0, description: "Sidebar order, starting at 0." }
+        document_count: { type: integer, minimum: 0 }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    ShelfCreate:
+      type: object
+      required: [name]
+      properties:
+        name:
+          {
+            type: string,
+            minLength: 1,
+            maxLength: 80,
+            description: "Unique per user, ignoring case.",
+          }
+        color: { $ref: "#/components/schemas/ShelfColor" }
+        icon: { $ref: "#/components/schemas/ShelfIcon" }
+    ShelfUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        name: { type: string, minLength: 1, maxLength: 80 }
+        color: { $ref: "#/components/schemas/ShelfColor" }
+        icon: { $ref: "#/components/schemas/ShelfIcon" }
+        position: { type: integer, minimum: 0 }
+    ShelfPage:
+      allOf:
+        - { $ref: "#/components/schemas/PageInfo" }
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items: { $ref: "#/components/schemas/Shelf" }
+
+    DocumentStatus:
+      type: string
+      enum: [uploading, processing, ready, failed]
+    Document:
+      type: object
+      required:
+        - id
+        - shelf_id
+        - name
+        - original_filename
+        - mime_type
+        - size_bytes
+        - status
+        - error_message
+        - page_count
+        - created_at
+        - updated_at
+      properties:
+        id: { type: string, format: uuid }
+        shelf_id: { type: string, format: uuid }
+        name:
+          { type: string, minLength: 1, maxLength: 200, description: Display name; can be changed. }
+        original_filename: { type: string }
+        mime_type: { type: string }
+        size_bytes: { type: integer, minimum: 1 }
+        status: { $ref: "#/components/schemas/DocumentStatus" }
+        error_message:
+          type: [string, "null"]
+          description: Friendly reason, set only when `status` is `failed`.
+        page_count: { type: [integer, "null"], description: Known once the document is ready. }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    DocumentUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        shelf_id: { type: string, format: uuid }
+    DocumentPage:
+      allOf:
+        - { $ref: "#/components/schemas/PageInfo" }
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items: { $ref: "#/components/schemas/Document" }
+    DocumentStatusResult:
+      type: object
+      required: [id, status]
+      properties:
+        id: { type: string, format: uuid }
+        status: { $ref: "#/components/schemas/DocumentStatus" }
+    UploadRequest:
+      type: object
+      required: [shelf_id, filename, mime_type, size_bytes]
+      properties:
+        shelf_id: { type: string, format: uuid }
+        filename: { type: string, minLength: 1, maxLength: 255 }
+        mime_type:
+          type: string
+          description: PDF, DOCX, XLSX, PPTX, TXT or MD.
+        size_bytes: { type: integer, minimum: 1 }
+    UploadTicket:
+      type: object
+      required: [document, upload]
+      properties:
+        document: { $ref: "#/components/schemas/Document" }
+        upload:
+          type: object
+          required: [url, method, headers, expires_in]
+          properties:
+            url: { type: string }
+            method: { type: string, const: PUT }
+            headers:
+              type: object
+              additionalProperties: { type: string }
+            expires_in: { type: integer, description: Seconds. }
+    SignedUrl:
+      type: object
+      required: [url, expires_in]
+      properties:
+        url: { type: string }
+        expires_in: { type: integer, description: Seconds. }
+
+    HighlightColor:
+      type: string
+      enum: [yellow, green, blue, pink, orange]
+    Rect:
+      type: object
+      description: A rectangle as a fraction of the page width and height, so it is right at any zoom.
+      required: [x, y, w, h]
+      properties:
+        x: { type: number, minimum: 0, maximum: 1 }
+        y: { type: number, minimum: 0, maximum: 1 }
+        w: { type: number, minimum: 0, maximum: 1 }
+        h: { type: number, minimum: 0, maximum: 1 }
+    Highlight:
+      type: object
+      required: [id, document_id, page, rects, color, text_excerpt, note, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        document_id: { type: string, format: uuid }
+        page: { type: integer, minimum: 1 }
+        rects:
+          type: array
+          minItems: 1
+          items: { $ref: "#/components/schemas/Rect" }
+        color: { $ref: "#/components/schemas/HighlightColor" }
+        text_excerpt: { type: [string, "null"] }
+        note: { type: [string, "null"] }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    HighlightCreate:
+      type: object
+      required: [page, rects, color]
+      properties:
+        page: { type: integer, minimum: 1 }
+        rects:
+          type: array
+          minItems: 1
+          items: { $ref: "#/components/schemas/Rect" }
+        color: { $ref: "#/components/schemas/HighlightColor" }
+        text_excerpt: { type: string, maxLength: 5000 }
+        note: { type: string, maxLength: 5000 }
+    HighlightUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        color: { $ref: "#/components/schemas/HighlightColor" }
+        note:
+          type: [string, "null"]
+          maxLength: 5000
+          description: Null removes the note.
+    HighlightPage:
+      allOf:
+        - { $ref: "#/components/schemas/PageInfo" }
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items: { $ref: "#/components/schemas/Highlight" }
+
+    Bookmark:
+      type: object
+      required: [id, document_id, page, label, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        document_id: { type: string, format: uuid }
+        page: { type: integer, minimum: 1 }
+        label: { type: [string, "null"] }
+        created_at: { type: string, format: date-time }
+    BookmarkCreate:
+      type: object
+      required: [page]
+      properties:
+        page:
+          {
+            type: integer,
+            minimum: 1,
+            description: One bookmark per page; a second one is a conflict.,
+          }
+        label: { type: string, maxLength: 120 }
+    BookmarkPage:
+      allOf:
+        - { $ref: "#/components/schemas/PageInfo" }
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items: { $ref: "#/components/schemas/Bookmark" }
+
+    Note:
+      type: object
+      required: [id, document_id, title, content, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        document_id: { type: [string, "null"], format: uuid, description: Null for a library note. }
+        title: { type: [string, "null"] }
+        content: { type: string, minLength: 1, maxLength: 20000, description: Plain text. }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    NoteCreate:
+      type: object
+      required: [content]
+      properties:
+        document_id: { type: string, format: uuid }
+        title: { type: string, maxLength: 120 }
+        content: { type: string, minLength: 1, maxLength: 20000 }
+    NoteUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        title: { type: [string, "null"], maxLength: 120 }
+        content: { type: string, minLength: 1, maxLength: 20000 }
+    NotePage:
+      allOf:
+        - { $ref: "#/components/schemas/PageInfo" }
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items: { $ref: "#/components/schemas/Note" }
+
+    ZoomMode:
+      type: string
+      enum: [fit_width, custom]
+    ReadingState:
+      type: object
+      required: [last_page, zoom, zoom_mode, updated_at]
+      properties:
+        last_page: { type: integer, minimum: 1 }
+        zoom: { type: number, minimum: 0.25, maximum: 5, description: "1 means 100%." }
+        zoom_mode: { $ref: "#/components/schemas/ZoomMode" }
+        updated_at: { type: [string, "null"], format: date-time }
+    ReadingStateInput:
+      type: object
+      required: [last_page, zoom, zoom_mode]
+      properties:
+        last_page: { type: integer, minimum: 1 }
+        zoom: { type: number, minimum: 0.25, maximum: 5 }
+        zoom_mode: { $ref: "#/components/schemas/ZoomMode" }
+
+    Chat:
+      type: object
+      required: [id, title, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        title:
+          {
+            type: string,
+            minLength: 1,
+            maxLength: 120,
+            description: Taken from the first question until renamed.,
+          }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    ChatCreate:
+      type: object
+      properties:
+        title: { type: string, minLength: 1, maxLength: 120 }
+    ChatUpdate:
+      type: object
+      required: [title]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 120 }
+    ChatPage:
+      allOf:
+        - { $ref: "#/components/schemas/PageInfo" }
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items: { $ref: "#/components/schemas/Chat" }
+
+    Citation:
+      type: object
+      required: [index, document_id, document_name, document_available, page, quote]
+      properties:
+        index:
+          type: integer
+          minimum: 1
+          description: The number shown in the answer text as [1], [2] and so on.
+        document_id: { type: string, format: uuid }
+        document_name: { type: string }
+        document_available:
+          type: boolean
+          description: False once the document was deleted; the quote is then removed too.
+        page: { type: integer, minimum: 1 }
+        quote: { type: [string, "null"] }
+    Message:
+      type: object
+      required:
+        [id, chat_id, role, content, citations, mentioned_document_ids, incomplete, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        chat_id: { type: string, format: uuid }
+        role: { type: string, enum: [user, assistant] }
+        content: { type: string, description: "Markdown for assistant messages, without raw HTML." }
+        citations:
+          type: array
+          items: { $ref: "#/components/schemas/Citation" }
+        mentioned_document_ids:
+          type: array
+          items: { type: string, format: uuid }
+          description: Documents mentioned in a user message. Deleted documents are removed.
+        incomplete:
+          type: boolean
+          description: True if the answer was stopped or interrupted.
+        created_at: { type: string, format: date-time }
+    MessageCreate:
+      type: object
+      required: [content]
+      properties:
+        content: { type: string, minLength: 1, maxLength: 4000 }
+        mentioned_document_ids:
+          type: array
+          maxItems: 20
+          items: { type: string, format: uuid }
+        shelf_id:
+          type: string
+          format: uuid
+          description: With no mentions, search only this shelf instead of the whole library.
+    MessagePage:
+      allOf:
+        - { $ref: "#/components/schemas/PageInfo" }
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items: { $ref: "#/components/schemas/Message" }
+
+    ChatStream:
+      type: string
+      description: |
+        Server-Sent Events. Each event has an `event:` name and a JSON `data:` line
+        that matches the schema named in `ChatStreamEvent`.
+    ChatStreamEvent:
+      description: |
+        The events of an answer stream, keyed by event name:
+        `start` (StartEvent), `token` (TokenEvent), `citation` (Citation),
+        `done` (DoneEvent), `error` (ErrorEvent).
+      oneOf:
+        - { $ref: "#/components/schemas/StartEvent" }
+        - { $ref: "#/components/schemas/TokenEvent" }
+        - { $ref: "#/components/schemas/Citation" }
+        - { $ref: "#/components/schemas/DoneEvent" }
+        - { $ref: "#/components/schemas/ErrorEvent" }
+    StartEvent:
+      type: object
+      required: [message_id, user_message_id]
+      properties:
+        message_id:
+          { type: string, format: uuid, description: Id of the assistant message being written. }
+        user_message_id: { type: string, format: uuid }
+    TokenEvent:
+      type: object
+      required: [text]
+      properties:
+        text: { type: string }
+    DoneEvent:
+      type: object
+      required: [message_id, tokens_in, tokens_out, incomplete]
+      properties:
+        message_id: { type: string, format: uuid }
+        tokens_in: { type: integer, minimum: 0 }
+        tokens_out: { type: integer, minimum: 0 }
+        incomplete: { type: boolean }
+    ErrorEvent:
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: string }
+        message: { type: string }
+
+    PageInfo:
+      type: object
+      required: [next_cursor]
+      properties:
+        next_cursor: { type: [string, "null"], description: Null on the last page. }

@@ -92,16 +92,18 @@ The chat launcher sits at the bottom right.
 
 ### 2.5 Mock layer
 
-- The OpenAPI contract produces the TypeScript types that both the client and the MSW handlers use.
-- An environment variable selects mock or real mode (D-07).
-- The mock store persists in the browser so annotations survive a reload; a reset restores the seed data. Proposed: IndexedDB, because uploaded PDFs are too large for localStorage (P-02).
-- Uploaded PDFs display as themselves. Other formats display a prepared sample PDF, because conversion is backend work. The UI must not imply the file was really converted.
-- Mock answers are scripted. They demonstrate the interface, not answer quality.
+Built in FE-2. Code lives in `apps/web/src/mocks/`; `contracts/openapi.yaml` and `packages/api-types` hold the contract and its generated types.
 
-Technical points to prove early:
+- The generated types are used by the client (`openapi-fetch`, D-26) and by the mock handlers' tests. `NEXT_PUBLIC_API_MODE` selects mock or real mode (D-07); unset means mock.
+- In mock mode `AppProviders` starts the MSW service worker and renders nothing until it is ready, so no request goes out unanswered. A lint rule keeps every other file from importing mock code.
+- The mock database is one JSON record in IndexedDB; uploaded files are stored beside it as blobs (D-22). A reload keeps everything; reset restores the samples.
+- Document processing is simulated by time: a document stays "Reading" for a few seconds, then becomes Ready (or Failed if the file name contains "fail" or "corrupt"). Status is worked out when read, so it is correct after a reload (FR-052).
+- Uploaded PDFs display as themselves. Other formats display a prepared sample PDF, because conversion is backend work. The UI must not imply the file was really converted. The sample PDFs are generated at runtime from text written for this project.
+- Mock answers are scripted from a few sample passages. They show the interface (mentions, citations, "not found", stop, regenerate), not answer quality, and say so for uploaded files.
+- **Steering the mock.** In the browser console, `window.__kbMock` offers `reset()`, `setLatency()`, `setTokenDelay()`, `setProcessingTime()`, `failNext({ status, code })` and `resetControls()`. Phrases in a question trigger scenarios: `[[error]]` (fails mid-answer), `[[disconnect]]` (drops without done), `[[notfound]]`, `[[quota]]`, `[[ratelimit]]`, `[[slow]]`.
+- Tests use the same handlers in Node, and check every JSON response against the contract.
 
-- fetch does not report upload progress, so uploads need XMLHttpRequest; check progress events with MSW active.
-- Preview deployments run production builds, so MSW must start there too in mock mode.
+Still to prove: fetch does not report upload progress, so uploads need XMLHttpRequest; whether MSW reports its progress events is checked in FE-7. Deployment previews run production builds; mock mode works in a production build (tested in FE-2).
 
 ## 3. UI design principles
 
@@ -168,15 +170,15 @@ REST + JSON under `/api/v1`, with SSE for answers. `Authorization: Bearer <token
 
 | Area | Endpoints |
 | --- | --- |
-| Account | `GET, PATCH, DELETE /me`; `GET /health` (public) |
+| Account | `GET, PATCH, DELETE /me`; `GET /me/export`; `GET /health` (public) |
 | Shelves | `GET, POST /shelves`; `PATCH, DELETE /shelves/{id}` |
-| Documents | `GET /shelves/{id}/documents`; `POST /documents/upload-url`; `GET, PATCH, DELETE /documents/{id}`; `POST /documents/{id}/complete`, `/retry`; `GET /documents/{id}/view-url`, `/download-url`; `GET /search` |
+| Documents | `GET /shelves/{id}/documents`; `POST /documents/upload-url`; `GET, PATCH, DELETE /documents/{id}`; `POST /documents/{id}/complete`, `/retry`; `GET /documents/{id}/view-url`, `/download-url`; `GET /search` (name search across the library; also lists documents for the mention picker) |
 | Annotations | `GET, POST /documents/{id}/highlights`, `/bookmarks`; `PATCH, DELETE /highlights/{id}`; `DELETE /bookmarks/{id}`; `GET, POST /notes`; `PATCH, DELETE /notes/{id}`; `GET, PUT /documents/{id}/reading-state` |
-| Chat | `GET, POST /chats`; `PATCH, DELETE /chats/{id}`; `GET, POST /chats/{id}/messages`; `POST /chats/{id}/messages/{id}/stop` |
+| Chat | `GET, POST /chats`; `PATCH, DELETE /chats/{id}`; `GET, POST /chats/{id}/messages`; `POST /chats/{id}/messages/{id}/stop`, `/regenerate` |
 
 Initial limits, all adjustable: 60 requests a minute; 10 chat messages a minute and about 100 a day; 50 MB per file; about 1 GB per user.
 
-Q-05 lists gaps to close when `openapi.yaml` is written.
+`contracts/openapi.yaml` is the source of truth for fields, errors and examples; this table only lists the endpoints. Every endpoint can also answer 429 or 5xx with the standard error body.
 
 ## 6. Upload and processing
 
@@ -219,9 +221,10 @@ The client uses `fetch`, not `EventSource`, because the request is a POST with h
 
 | Event | Data | Client action |
 | --- | --- | --- |
+| `start` | `{ message_id, user_message_id }` | Remember the id, needed to stop |
 | `token` | `{ text }` | Append |
-| `citation` | `{ document_id, page, quote }` | Add a source |
-| `done` | `{ message_id, tokens_in, tokens_out }` | Finalize; refresh messages |
+| `citation` | `{ index, document_id, document_name, document_available, page, quote }` | Add a source; `index` matches the `[1]` marker in the text |
+| `done` | `{ message_id, tokens_in, tokens_out, incomplete }` | Finalize; refresh messages |
 | `error` | `{ code, message }` | Keep partial text; offer retry |
 
 ```mermaid
@@ -240,7 +243,8 @@ stateDiagram-v2
 
 - The parser handles events split across network chunks, multi-byte characters and unknown event types. It is a pure function with its own tests.
 - A stream that ends without `done` counts as failed.
-- Stop aborts the request; the server saves the partial answer as incomplete.
+- Stop calls the stop endpoint (or aborts the request); the server saves the partial answer as incomplete. After the stop endpoint, the stream ends with `done` and `incomplete: true`.
+- Regenerate replaces the last answer only, and streams a new one with a new `message_id`.
 - Batch token updates so long answers do not re-render on every token. Auto-scroll only if the reader is already at the bottom.
 - Screen readers hear the finished answer, not each token.
 
@@ -327,15 +331,19 @@ Target WCAG 2.1 AA (NFR-006).
 | D-18 | The owner creates and manages the Git and GitHub repository; agents never commit or push. `~$*` Word lock files are git-ignored | Owner decision, 9 December 2026 |
 | D-19 | GitHub Actions web CI starts in FE-1. No deployment (Vercel or otherwise) without separate approval | Owner decision, 9 December 2026 |
 | D-20 | License policy in CLAUDE.md section 9 | Owner decision, 9 December 2026 |
+| D-21 | With no mentions, chat searches the whole library; the request may carry a `shelf_id` to search one shelf (Q-06) | Matches FR-049; the UI will offer "This shelf only" |
+| D-22 | The mock database lives in IndexedDB, with uploaded files as blobs (P-02) | Uploaded PDFs are too large for localStorage and must survive a reload |
+| D-23 | When a document is deleted, chat messages stay; their citations become `document_available: false` and lose the quote (Q-07) | Keeps history readable; the UI shows "Book deleted" |
+| D-24 | Data export is in version 1: `GET /me/export` returns everything as JSON, and Account gets a "Download my data" button (Q-08) | NFR-004 is a Must |
+| D-25 | Contract gaps closed in `openapi.yaml` (Q-05): a `start` event carries the message id for stop; `POST .../regenerate`; reading state has `last_page`, `zoom`, `zoom_mode`; messages have `incomplete`; `GET /search` lists documents across shelves; citations have an `index` for `[1]` markers; shelf colors and icons are palette keys; list endpoints answer 422 for a bad `limit` or `cursor` | Found while writing the contract |
+| D-26 | `openapi-typescript` generates types; `openapi-fetch` is the client (P-04). The generated file is committed and CI fails if it is out of date | Small, no hand-written client, no drift |
 
 ## 14. Proposals awaiting approval
 
 | ID | Proposal | Why | Needed by |
 | --- | --- | --- | --- |
 | P-01 | Route map in section 2.2 | Not specified | FE-4 |
-| P-02 | IndexedDB for the mock store | Holds uploaded PDFs across reloads | FE-2 |
 | P-03 | Split cross-page selections per page | A highlight stores one page | FE-9 |
-| P-04 | `openapi-typescript` + `openapi-fetch` for the typed client | Small and generated; no hand-written client | FE-2 |
 | P-05 | shadcn/ui's resizable panels for the split view | Accessible divider, consistent with the stack | FE-4 |
 | P-06 | Markdown answers, without raw HTML | Safe, readable lists and headings | FE-10 |
 | P-08 | Auth behind one small adapter: mock now, Supabase later | Auth is not in the API contract, so MSW types do not cover it | FE-5 |
@@ -347,21 +355,7 @@ Target WCAG 2.1 AA (NFR-006).
 
 | ID | Question | Recommendation | Needed by |
 | --- | --- | --- | --- |
-| Q-05 | Contract gaps (list below) | Resolve while writing `openapi.yaml` | FE-2 |
-| Q-06 | With no mentions, does chat search the library or the current shelf (FR-049)? | Whole library, with a visible "This shelf only" choice | FE-2 |
-| Q-07 | Deleting a book must remove its chat references (FR-023), but saved citations keep quotes. Remove them? | Remove the quotes; show "Book deleted" | FE-2 |
-| Q-08 | Data export is a Must (NFR-004) but has no screen or endpoint | Decide whether it is in version 1; if so, add "Download my data" to Account | FE-2 |
 | Q-11 | Visual direction: brand colors, typeface, logo? | Show 2–3 options in FE-3 | FE-3 |
-
-**Q-05 contract gaps**
-
-- `stop` needs a message ID, but the client learns it only from `done`. Send a `start` event with the ID first.
-- Nothing supports regenerate (FR-048).
-- `reading-state` has no table or columns.
-- A stopped answer is "marked incomplete", but `messages` has no such field.
-- No endpoint lists documents across shelves, which the mention picker needs.
-- Citations have no position, so inline markers like [1] are impossible.
-- Shelf color is "hex or palette key"; choose palette key.
 
 ### Before the backend
 

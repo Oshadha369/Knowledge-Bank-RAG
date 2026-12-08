@@ -4,11 +4,11 @@ The master roadmap. Decisions (D-), proposals (P-) and questions (Q-) are in [DE
 
 ## 1. Current status
 
-**As of 9 December 2026:** FE-1 implemented and validated, awaiting the owner's acceptance. The web app is a placeholder page; there is no backend code. Nothing is committed by the agent.
+**As of 9 December 2026:** FE-1 accepted and committed. FE-2 implemented and validated, awaiting the owner's acceptance. The web app is still a placeholder page, now with a complete mock API behind it; there is no backend code. Nothing is committed by the agent.
 
 **Decisions recorded 9 December 2026:** specifications approved as baseline (D-17); owner creates the Git/GitHub repository (D-18); CI in FE-1, no deployment without approval (D-19); license policy accepted (D-20).
 
-**Next:** the owner reviews FE-1, commits and pushes, then authorizes FE-2.
+**Next:** the owner reviews FE-2, commits and pushes, then authorizes FE-3 (shared UI component system; it needs the owner's visual choice, Q-11).
 
 Found on the development machine:
 
@@ -33,7 +33,20 @@ Installed in FE-1 (`apps/web` unless noted):
 | @playwright/test, @axe-core/playwright | 1.65.2, 4.14.1 |
 | turbo, prettier, prettier-plugin-tailwindcss (root) | 2.11.14, 3.10.2, 0.8.1 |
 
-Not installed yet: TanStack Query, Zustand, React Hook Form, Zod, react-pdf, MSW, openapi tooling, Storybook. Each arrives in the phase that needs it. shadcn/ui is configured (`components.json`, `cn` helper) but has no components yet; they come in FE-3.
+Installed in FE-2:
+
+| Package | Version |
+| --- | --- |
+| @tanstack/react-query | 5.108.6 |
+| zod | 4.6.7 |
+| openapi-fetch | 0.17.0 |
+| idb-keyval (mock database storage) | 6.3.0 |
+| msw (dev; also ships `public/mockServiceWorker.js`) | 3.0.9 |
+| yaml, ajv, ajv-formats (dev; contract-checking tests) | 2.9.1, 8.20.0, 3.0.1 |
+| @knowledge-bank/api-types (workspace package) | 0.0.0 |
+| openapi-typescript, @redocly/cli (root, dev) | 7.13.0, 2.87.0 |
+
+Not installed yet: Zustand, React Hook Form, react-pdf, Storybook. Each arrives in the phase that needs it. shadcn/ui is configured (`components.json`, `cn` helper) but has no components yet; they come in FE-3.
 
 ### Phase overview
 
@@ -41,8 +54,8 @@ Not installed yet: TanStack Query, Zustand, React Hook Form, Zod, react-pdf, MSW
 | --- | --- | --- |
 | DOC | Documentation foundation | Done (accepted; repository created) |
 | **Frontend** | | |
-| FE-1 | Repository and frontend foundation | Awaiting acceptance |
-| FE-2 | API contract and mock API | Not started |
+| FE-1 | Repository and frontend foundation | Done |
+| FE-2 | API contract and mock API | Awaiting acceptance |
 | FE-3 | Shared UI component system | Not started |
 | FE-4 | Layout, navigation and shelves | Not started |
 | FE-5 | Authentication and account | Not started |
@@ -104,11 +117,11 @@ The source plan has five frontend sprints (F1â€“F5) and six backend sprints (B1â
 | --- | --- |
 | Objectives | Let the whole frontend work without a backend, through the same interface the backend will provide |
 | Scope | `contracts/openapi.yaml`; generated types; API client; TanStack Query setup; MSW handlers; persistent mock store; seed data; mock SSE with delays and failures; SSE parser |
-| Dependencies | FE-1; Q-05 to Q-08; P-02, P-04 |
-| Deliverables | Draft contract; mock API covering every endpoint; public-domain sample PDFs; a way to reset and to trigger errors |
+| Dependencies | FE-1; decisions D-21 to D-26 |
+| Deliverables | Draft contract; mock API covering every endpoint; sample PDFs (generated from text written for this project); a way to reset and to trigger errors |
 | Testing | Contract linting; parser tests (split chunks, multi-byte text, errors, missing `done`); handler tests |
 | Acceptance | Every contract endpoint answers; data survives reload; mock mode works in dev and production builds; no mock code outside `src/mocks` |
-| Status | Not started |
+| Status | Awaiting acceptance. Format, lint, contract lint, typecheck, 122 unit tests, production build and 7 Playwright tests (service worker, IndexedDB reload, streaming in pieces, PDF, upload) pass locally; the dev server and the GitHub Actions run have not been seen with the final code |
 
 ### FE-3: Shared UI component system
 
@@ -140,7 +153,7 @@ The source plan has five frontend sprints (F1â€“F5) and six backend sprints (B1â
 | --- | --- |
 | Objectives | Complete sign-in and account flows against a mock |
 | Scope | Sign up, sign in, sign out, reset password, verify email, Google button; signed-in guard; display name, usage, account deletion (FR-001 to FR-005, FR-050); AI-provider consent text; data export if Q-08 includes it |
-| Dependencies | FE-4; Q-08; P-08 |
+| Dependencies | FE-4; P-08 (data export endpoint exists, D-24) |
 | Deliverables | Auth and account screens; auth adapter with mock implementation |
 | Testing | Form validation; e2e for each flow, wrong password and expired session |
 | Acceptance | All flows work in mock mode; no real passwords stored; account deletion needs explicit confirmation |
@@ -200,7 +213,7 @@ The source plan has five frontend sprints (F1â€“F5) and six backend sprints (B1â
 | --- | --- |
 | Objectives | Ask questions and trust the answers |
 | Scope | Chat panel; streamed answers; mention several documents; citations that open the page; stop, regenerate, copy; not-found, quota and provider errors (FR-040, FR-041, FR-043 to FR-046, FR-048, FR-049). Grounding is simulated until the backend |
-| Dependencies | FE-8; Q-05, Q-06; P-06 |
+| Dependencies | FE-8; P-06 |
 | Deliverables | Working single-conversation chat |
 | Testing | Stream-state tests; e2e for mentions, citations, stop, error and retry; lost connection |
 | Acceptance | Asking about two books cites only those two; a citation opens the right page beside the chat; stopping keeps partial text; mention picker works by keyboard |
@@ -212,7 +225,7 @@ The source plan has five frontend sprints (F1â€“F5) and six backend sprints (B1â
 | --- | --- |
 | Objectives | Keep several conversations |
 | Scope | List, create, switch, rename, delete; message history; follow-ups (FR-042, FR-047); citations to deleted books |
-| Dependencies | FE-10; Q-07 |
+| Dependencies | FE-10 |
 | Deliverables | Conversation list and management |
 | Testing | e2e for each action, reload, switching during a stream, and long histories |
 | Acceptance | Conversations persist and never mix; switching mid-answer loses nothing |
@@ -279,7 +292,7 @@ This section is a roadmap. Nothing in it may be started without the owner's expl
 | Objectives | A safe, versioned schema |
 | Scope | SQLAlchemy models; Alembic migrations; pgvector; indexes; row-level security |
 | Dependencies | BE-1; Q-14, Q-16 |
-| Deliverables | Full schema, including fields added by Q-05 |
+| Deliverables | Full schema, including the fields FE-2 added to the contract (D-25) |
 | Testing | Migrate up and down on a pgvector container; policy tests with the real application role |
 | Acceptance | Cross-user access fails at database level |
 | Status | Locked |
@@ -361,7 +374,7 @@ This section is a roadmap. Nothing in it may be started without the owner's expl
 | | |
 | --- | --- |
 | Objectives | Complete the contract |
-| Scope | Highlights, bookmarks, notes, reading state, search, profile and usage, account deletion, export if Q-08 includes it |
+| Scope | Highlights, bookmarks, notes, reading state, search, profile and usage, account deletion, data export |
 | Dependencies | BE-4 for annotations; BE-8 for usage and full deletion |
 | Deliverables | All remaining endpoints |
 | Testing | Contract and ownership tests; complete deletion |

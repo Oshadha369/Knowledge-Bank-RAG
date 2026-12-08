@@ -66,7 +66,10 @@ Allowed: `contracts/openapi.yaml`, generated types, MSW handlers and mock data. 
 How the frontend stays ready for the backend:
 
 - Components call feature hooks; hooks call the typed API client; the client calls `/api/v1`. MSW intercepts at the network, so no application code knows whether it is mocked.
-- Only `src/mocks/` may contain mock data or mock logic.
+- Only `src/mocks/` may contain mock data or mock logic. A lint rule enforces it; `components/providers/app-providers.tsx` is the one file allowed to start the mock.
+- Call the API through `apiClient` and `unwrap()` (`src/lib/api/client.ts`), which turn failures into `ApiError`. Chat answers go through `askQuestion()` and `regenerateAnswer()` (`src/lib/api/chat-stream.ts`). Type names come from `src/lib/api/types.ts`.
+- To change the API: edit `contracts/openapi.yaml`, run `pnpm generate:api-types`, update the mock handlers; the tests fail until the mock matches the contract.
+- Steer the mock from the browser console with `window.__kbMock` and magic phrases in questions; see DESIGN.md section 2.5.
 - Mocks include realistic delays, streaming, failures, quota errors and empty states.
 - A contract change updates `openapi.yaml`, generated types, mocks and tests together.
 
@@ -141,6 +144,8 @@ Run from the repository root (pnpm + Turborepo):
 | `pnpm test` | Vitest unit and component tests |
 | `pnpm build` | Production build |
 | `pnpm test:e2e` | Playwright + axe (builds first) |
+| `pnpm lint:contract` | Redocly lint of `contracts/openapi.yaml` |
+| `pnpm generate:api-types` | Regenerate `packages/api-types` after a contract change |
 
 CI (`.github/workflows/web-ci.yml`) runs the same commands; keep them in step.
 
@@ -153,6 +158,7 @@ CI (`.github/workflows/web-ci.yml`) runs the same commands; keep them in step.
 - **PyMuPDF is AGPL** (or commercial). The specifications list it, but do not add it until Q-03 is resolved.
 - Sample documents and images must be public domain or created for this project.
 - Use pnpm and commit its lockfile. Do not mix package managers.
+- MSW is on version 3, whose API differs from most online examples (for example `onUnhandledFrame`, not `onUnhandledRequest`). Check its type definitions, not memory.
 - Pinned on purpose: ESLint 9 and TypeScript 6.0, because `eslint-config-next` does not yet support ESLint 10 or TypeScript 7. Do not upgrade them until it does.
 
 ## 10. Security
