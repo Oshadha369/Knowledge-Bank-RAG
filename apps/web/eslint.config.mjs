@@ -12,11 +12,30 @@ export default defineConfig([
       "@typescript-eslint/no-non-null-assertion": "error",
     },
   },
+  {
+    // Mock code stays inside src/mocks. The one door in is the provider that starts it.
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/mocks/**", "src/components/providers/app-providers.tsx"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["@/mocks", "@/mocks/*", "**/mocks/*"],
+              message: "Mock code must not leak into the app. Only app-providers.tsx may start it.",
+            },
+          ],
+        },
+      ],
+    },
+  },
   globalIgnores([
     ".next/**",
     "out/**",
     "build/**",
     "next-env.d.ts",
+    "public/**",
     "playwright-report/**",
     "test-results/**",
   ]),

@@ -1,0 +1,16 @@
+{
+  "name": "@knowledge-bank/api-types",
+  "version": "0.0.0",
+  "private": true,
+  "description": "TypeScript types generated from contracts/openapi.yaml. Do not edit src/schema.d.ts by hand.",
+  "type": "module",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "generate": "openapi-typescript ../../contracts/openapi.yaml -o src/schema.d.ts"
+  }
+}

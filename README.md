@@ -39,6 +39,8 @@ Run from the repository root.
 | `pnpm typecheck` | TypeScript, strict |
 | `pnpm test` | Unit and component tests (Vitest) |
 | `pnpm test:e2e` | Playwright end-to-end and accessibility tests (builds first) |
+| `pnpm lint:contract` | Lint the OpenAPI contract |
+| `pnpm generate:api-types` | Regenerate TypeScript types from the contract |
 | `pnpm format` / `pnpm format:check` | Prettier |
 
 First time running end-to-end tests: `pnpm --filter web exec playwright install chromium`.
@@ -46,8 +48,12 @@ First time running end-to-end tests: `pnpm --filter web exec playwright install 
 ## Layout
 
 ```text
-apps/web/   Next.js app
-.github/    CI workflow
+apps/web/            Next.js app (src/mocks is the mock API)
+packages/api-types/  TypeScript types generated from the contract
+contracts/           openapi.yaml, the API contract
+.github/             CI workflow
 ```
 
-More folders (`contracts/`, `packages/`) are added by later phases.
+## Mock API
+
+Until the backend exists, the app talks to a mock API that runs in the browser (`NEXT_PUBLIC_API_MODE=mock`, the default). Its data is kept in your browser, so changes survive a reload. In the browser console, `window.__kbMock.reset()` restores the sample library; see [DESIGN.md](DESIGN.md) section 2.5 for the other controls.
