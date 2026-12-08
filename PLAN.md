@@ -4,31 +4,44 @@ The master roadmap. Decisions (D-), proposals (P-) and questions (Q-) are in [DE
 
 ## 1. Current status
 
-**As of 9 December 2026:** documentation foundation written. No application code exists and no dependency is installed. No phase is authorized.
+**As of 9 December 2026:** FE-1 implemented and validated, awaiting the owner's acceptance. The web app is a placeholder page; there is no backend code. Nothing is committed by the agent.
 
 **Decisions recorded 9 December 2026:** specifications approved as baseline (D-17); owner creates the Git/GitHub repository (D-18); CI in FE-1, no deployment without approval (D-19); license policy accepted (D-20).
 
-**Next:** the owner creates the repository in this folder and explicitly authorizes FE-1.
+**Next:** the owner reviews FE-1, commits and pushes, then authorizes FE-2.
 
 Found on the development machine:
 
 | Tool | State |
 | --- | --- |
-| Node.js | 24.22.3 (the specification's CI example uses 22; choose one in FE-1) |
+| Node.js | 24.22.3. FE-1 chose Node 24 for CI and `engines` (the specification's example said 22) |
 | pnpm | 12.26.0 |
 | Docker | 29.9.3 (needed only for the backend) |
-| Git | 2.56.1; this folder is not yet a repository |
+| Git | 2.56.1; repository created by the owner (`main`, remote on GitHub) |
 | Python | Not found; 3.11 needed only for the backend |
 
-Package versions will be recorded here when installed.
+Installed in FE-1 (`apps/web` unless noted):
+
+| Package | Version |
+| --- | --- |
+| next / react / react-dom | 16.5.1 / 19.3.1 / 19.3.1 |
+| typescript | 6.0.3 (pinned below 6.1, see CLAUDE.md section 9) |
+| tailwindcss, @tailwindcss/postcss | 4.3.5 |
+| clsx, tailwind-merge, class-variance-authority, lucide-react, tw-animate-css | 2.1.1, 3.7.3, 0.7.1, 1.88.0, 1.4.0 |
+| eslint / eslint-config-next | 9.39.5 (deprecated; pinned) / 16.5.1 |
+| vitest, jsdom, @testing-library/react, jest-dom, user-event | 5.1.2, 31.0.1, 16.3.3, 8.0.0, 14.6.14 |
+| @playwright/test, @axe-core/playwright | 1.65.2, 4.14.1 |
+| turbo, prettier, prettier-plugin-tailwindcss (root) | 2.11.14, 3.10.2, 0.8.1 |
+
+Not installed yet: TanStack Query, Zustand, React Hook Form, Zod, react-pdf, MSW, openapi tooling, Storybook. Each arrives in the phase that needs it. shadcn/ui is configured (`components.json`, `cn` helper) but has no components yet; they come in FE-3.
 
 ### Phase overview
 
 | Phase | Name | Status |
 | --- | --- | --- |
-| DOC | Documentation foundation | Awaiting acceptance |
+| DOC | Documentation foundation | Done (accepted; repository created) |
 | **Frontend** | | |
-| FE-1 | Repository and frontend foundation | Not started |
+| FE-1 | Repository and frontend foundation | Awaiting acceptance |
 | FE-2 | API contract and mock API | Not started |
 | FE-3 | Shared UI component system | Not started |
 | FE-4 | Layout, navigation and shelves | Not started |
@@ -83,7 +96,7 @@ The source plan has five frontend sprints (F1â€“F5) and six backend sprints (B1â
 | Deliverables | A running placeholder page; scripts for dev, lint, typecheck, test, build and e2e; pinned versions recorded in section 1 |
 | Testing | One sample unit, component, e2e and axe test |
 | Acceptance | A fresh clone installs and passes every script; no backend code |
-| Status | Not started |
+| Status | Awaiting acceptance. Format, lint, typecheck, 3 unit tests, build, 2 Playwright tests (incl. axe) pass locally; the GitHub Actions run has not been seen yet |
 
 ### FE-2: API contract and mock API
 
