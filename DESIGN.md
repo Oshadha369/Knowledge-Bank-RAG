@@ -52,7 +52,7 @@ route (app/)  →  feature component  →  feature hook  →  API client  →  /
 
 Each layer calls only the next. The folder layout is in CLAUDE.md section 6.
 
-### 2.2 Routes (Proposed, P-01)
+### 2.2 Routes (accepted, D-28)
 
 | Route | Screen |
 | --- | --- |
@@ -87,7 +87,7 @@ The chat launcher sits at the bottom right.
 | Streaming answer | Chat feature state; becomes query data when complete | partial text |
 
 - Query keys come from one factory per feature.
-- Rename, recolor, highlight and bookmark update optimistically and roll back on failure. Deletes wait for the server.
+- Moves, highlights and bookmarks update optimistically and roll back on failure. Deletes, and edits that can be refused with a message beside a field (shelf rename), wait for the server (D-29).
 - While a document is processing, poll its status. Stop at ready or failed (FR-052).
 
 ### 2.5 Mock layer
@@ -118,7 +118,7 @@ The user is a student or professional with little technical knowledge.
 
 Shared components: shadcn/ui primitives in `components/ui`; above them one each of page header, empty state, error state, loading skeleton, confirm dialog, status badge and toast. Features compose these rather than restyle them.
 
-Colors, type and spacing become design tokens in FE-3, where the owner approves the look (Q-11).
+Colors, type and spacing are design tokens in `globals.css` (FE-3). Features use token classes (`bg-primary`, `text-muted-foreground`, `bg-shelf-teal-tint`), never one-off values. The owner chose direction A (calm green, Atkinson Hyperlegible) on 9 December 2026 (D-27). Controls are at least 44 px: the shadcn/ui sizes were enlarged and there is no small button. Warning colors, shelf colors and highlight colors are checked for contrast by `src/styles/contrast.test.ts`.
 
 ### 3.1 Loading, empty and error states
 
@@ -337,14 +337,15 @@ Target WCAG 2.1 AA (NFR-006).
 | D-24 | Data export is in version 1: `GET /me/export` returns everything as JSON, and Account gets a "Download my data" button (Q-08) | NFR-004 is a Must |
 | D-25 | Contract gaps closed in `openapi.yaml` (Q-05): a `start` event carries the message id for stop; `POST .../regenerate`; reading state has `last_page`, `zoom`, `zoom_mode`; messages have `incomplete`; `GET /search` lists documents across shelves; citations have an `index` for `[1]` markers; shelf colors and icons are palette keys; list endpoints answer 422 for a bad `limit` or `cursor` | Found while writing the contract |
 | D-26 | `openapi-typescript` generates types; `openapi-fetch` is the client (P-04). The generated file is committed and CI fails if it is out of date | Small, no hand-written client, no drift |
+| D-27 | Visual direction A, "Reading Room": calm green (`#0b6e5f`), Atkinson Hyperlegible, 0.75 rem radius (was Q-11) | Owner's choice after comparing three options; chosen for legibility and a calm, library feel |
+| D-28 | Route map in section 2.2 (was P-01). `/` redirects to `/library` | Recommended in DESIGN; accepted under the owner's "go with your recommendations" and the FE-4 authorization |
+| D-29 | shadcn/ui resizable panels for the split view (was P-05). Move shelves up or down from a menu, not by dragging | The divider is keyboard operable; menu moves work for everyone and need no drag handling. Rename and recolor wait for the server (a duplicate name is an expected failure); moves show at once and roll back on failure |
 
 ## 14. Proposals awaiting approval
 
 | ID | Proposal | Why | Needed by |
 | --- | --- | --- | --- |
-| P-01 | Route map in section 2.2 | Not specified | FE-4 |
 | P-03 | Split cross-page selections per page | A highlight stores one page | FE-9 |
-| P-05 | shadcn/ui's resizable panels for the split view | Accessible divider, consistent with the stack | FE-4 |
 | P-06 | Markdown answers, without raw HTML | Safe, readable lists and headings | FE-10 |
 | P-08 | Auth behind one small adapter: mock now, Supabase later | Auth is not in the API contract, so MSW types do not cover it | FE-5 |
 | P-09 | Move the risk spike from Phase 0 to the first backend phase (BE-0) | D-01 forbids it earlier; the cost is later discovery of problems | BE-0 |
@@ -355,7 +356,6 @@ Target WCAG 2.1 AA (NFR-006).
 
 | ID | Question | Recommendation | Needed by |
 | --- | --- | --- | --- |
-| Q-11 | Visual direction: brand colors, typeface, logo? | Show 2–3 options in FE-3 | FE-3 |
 
 ### Before the backend
 

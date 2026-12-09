@@ -10,5 +10,6 @@ export default defineConfig({
     setupFiles: ["./vitest.setup.ts"],
     include: ["src/**/*.test.{ts,tsx}"],
     css: false,
+    env: { NEXT_PUBLIC_API_BASE_URL: "http://localhost:3000/api/v1" },
   },
 });

@@ -66,7 +66,7 @@ Allowed: `contracts/openapi.yaml`, generated types, MSW handlers and mock data. 
 How the frontend stays ready for the backend:
 
 - Components call feature hooks; hooks call the typed API client; the client calls `/api/v1`. MSW intercepts at the network, so no application code knows whether it is mocked.
-- Only `src/mocks/` may contain mock data or mock logic. A lint rule enforces it; `components/providers/app-providers.tsx` is the one file allowed to start the mock.
+- Only `src/mocks/` may contain mock data or mock logic. A lint rule enforces it; `components/providers/app-providers.tsx` is the one file allowed to start the mock, and test files may import it to run components against it.
 - Call the API through `apiClient` and `unwrap()` (`src/lib/api/client.ts`), which turn failures into `ApiError`. Chat answers go through `askQuestion()` and `regenerateAnswer()` (`src/lib/api/chat-stream.ts`). Type names come from `src/lib/api/types.ts`.
 - To change the API: edit `contracts/openapi.yaml`, run `pnpm generate:api-types`, update the mock handlers; the tests fail until the mock matches the contract.
 - Steer the mock from the browser console with `window.__kbMock` and magic phrases in questions; see DESIGN.md section 2.5.
