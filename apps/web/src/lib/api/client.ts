@@ -1,4 +1,5 @@
 import type { paths } from "@knowledge-bank/api-types";
+import { getAccessToken, useSession } from "@/lib/auth/session-store";
 import createClient from "openapi-fetch";
 import { env } from "@/lib/env";
 import type { ErrorResponse } from "./types";
@@ -50,7 +51,23 @@ export function toApiError(response: Response, body: unknown): ApiError {
 
 export function createApiClient(baseUrl: string) {
   // Look fetch up on every call so MSW can replace it after this client was created.
-  return createClient<paths>({ baseUrl, fetch: (request) => globalThis.fetch(request) });
+  const client = createClient<paths>({
+    baseUrl,
+    fetch: (request) => globalThis.fetch(request),
+  });
+  client.use({
+    onRequest({ request }) {
+      const token = getAccessToken();
+      if (token) request.headers.set("Authorization", `Bearer ${token}`);
+      return request;
+    },
+    onResponse({ response }) {
+      // The server no longer accepts this session: sign out here, so every screen sends the person back.
+      if (response.status === 401) useSession.getState().expire();
+      return response;
+    },
+  });
+  return client;
 }
 
 export type ApiClient = ReturnType<typeof createApiClient>;

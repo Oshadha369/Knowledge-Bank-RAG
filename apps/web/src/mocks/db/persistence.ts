@@ -11,8 +11,8 @@ export interface Persistence {
   clear(): Promise<void>;
 }
 
-export function createIdbPersistence(): Persistence {
-  const store = createStore("knowledge-bank-mock", "kv");
+export function createIdbPersistence(name = "knowledge-bank-mock"): Persistence {
+  const store = createStore(name, "kv");
   return {
     loadDb: () => get<MockDb>("db", store),
     saveDb: (db) => set("db", db, store),

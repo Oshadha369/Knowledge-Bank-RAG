@@ -61,7 +61,7 @@ Each layer calls only the next. The folder layout is in CLAUDE.md section 6.
 | `/shelves/[shelfId]` | Books on a shelf |
 | `/documents/[documentId]?page=12` | Viewer; `page` makes citations linkable |
 | `/notes` | Short notes |
-| `/account` | Name, usage, account deletion |
+| `/account` | Name, usage, data download, sign out, account deletion |
 
 Chat has no route. The panel lives in the signed-in layout, so a conversation survives navigation.
 
@@ -340,6 +340,8 @@ Target WCAG 2.1 AA (NFR-006).
 | D-27 | Visual direction A, "Reading Room": calm green (`#0b6e5f`), Atkinson Hyperlegible, 0.75 rem radius (was Q-11) | Owner's choice after comparing three options; chosen for legibility and a calm, library feel |
 | D-28 | Route map in section 2.2 (was P-01). `/` redirects to `/library` | Recommended in DESIGN; accepted under the owner's "go with your recommendations" and the FE-4 authorization |
 | D-29 | shadcn/ui resizable panels for the split view (was P-05). Move shelves up or down from a menu, not by dragging | The divider is keyboard operable; menu moves work for everyone and need no drag handling. Rename and recolor wait for the server (a duplicate name is an expected failure); moves show at once and roll back on failure |
+| D-30 | Auth behind one small adapter (was P-08): `lib/auth/adapter.ts` is the interface, `src/mocks/auth` the sample implementation, and a Supabase implementation replaces it later. Email confirmation and password reset use a 6-number code the person types, not a link | No token ever appears in a URL (CLAUDE.md section 10); the same screens work with Supabase's one-time codes. Accepted under the owner's "go with your recommendations" |
+| D-31 | Sample mode: one library per account (the sample reader has the sample books, new accounts start empty), code `123456`, sample reader `reader@example.com` with a published password, sessions last 8 hours and are kept in `localStorage`. The mock does not check tokens; `window.__kbMock.failNext({ status: 401, code: "unauthorized" })` simulates an ended session | Lets every flow and empty state be tried. Real session storage is decided with the backend (Q-15) |
 
 ## 14. Proposals awaiting approval
 
@@ -347,7 +349,6 @@ Target WCAG 2.1 AA (NFR-006).
 | --- | --- | --- | --- |
 | P-03 | Split cross-page selections per page | A highlight stores one page | FE-9 |
 | P-06 | Markdown answers, without raw HTML | Safe, readable lists and headings | FE-10 |
-| P-08 | Auth behind one small adapter: mock now, Supabase later | Auth is not in the API contract, so MSW types do not cover it | FE-5 |
 | P-09 | Move the risk spike from Phase 0 to the first backend phase (BE-0) | D-01 forbids it earlier; the cost is later discovery of problems | BE-0 |
 
 ## 15. Open questions

@@ -1,5 +1,6 @@
 import { HttpResponse } from "msw";
-import { commit, getDb, resetDb } from "../db/store";
+import { removeAccount } from "../auth/accounts";
+import { commit, getDb, getOpenAccount, resetDb } from "../db/store";
 import { settleDocuments, toDocument, toProfile, toShelf, now } from "../db/helpers";
 import { ApiProblem } from "../http-problem";
 import { noContent, readBody, route, text } from "../http";
@@ -28,6 +29,8 @@ export const accountHandlers = [
         { field: "confirmation" },
       );
     }
+    const open = getOpenAccount();
+    if (open) await removeAccount(open.id);
     await resetDb({ empty: true });
     return noContent();
   }),
