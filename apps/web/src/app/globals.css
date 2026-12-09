@@ -1,5 +1,172 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "@fontsource/atkinson-hyperlegible/400.css";
+@import "@fontsource/atkinson-hyperlegible/700.css";
+
+/*
+  Design tokens. The app is light only. Every color is a hex value on purpose: a test
+  (src/styles/contrast.test.ts) reads this file and checks the WCAG contrast of each pairing.
+*/
 
 :root {
   color-scheme: light;
+
+  /* ---- Shared ---- */
+  --background: #ffffff;
+  --foreground: #1b2430;
+  --card: #ffffff;
+  --card-foreground: #1b2430;
+  --popover: #ffffff;
+  --popover-foreground: #1b2430;
+  --primary-foreground: #ffffff;
+  --muted-foreground: #566170;
+  --destructive: #b42318;
+  --destructive-foreground: #ffffff;
+  --destructive-tint: #fdeae8;
+  --border: #d9dee4; /* decorative lines */
+  --input: #6f7a89; /* the edge of a control must reach 3:1 on white */
+
+  /* Status colors: a strong color for text and icons, a tint for the background behind them. */
+  --success: #1b6e3a;
+  --success-tint: #e5f4ea;
+  --info: #0b58a8;
+  --info-tint: #e4effb;
+  --warning: #8a5a00;
+  --warning-tint: #fff3d9;
+
+  /* Shelf colors (the palette keys of the API). Strong color = icon and stripe, tint = background. */
+  --shelf-red: #c2362b;
+  --shelf-red-tint: #fdecea;
+  --shelf-orange: #a35000;
+  --shelf-orange-tint: #fff1e3;
+  --shelf-yellow: #8f6b00;
+  --shelf-yellow-tint: #fff7d6;
+  --shelf-green: #2f7d32;
+  --shelf-green-tint: #e8f5e9;
+  --shelf-teal: #0f766e;
+  --shelf-teal-tint: #e0f5f2;
+  --shelf-blue: #1f5fbf;
+  --shelf-blue-tint: #e6effc;
+  --shelf-purple: #6d3fc0;
+  --shelf-purple-tint: #efe9fb;
+  --shelf-pink: #b8296b;
+  --shelf-pink-tint: #fce9f2;
+
+  /* Highlighter colors. Light fills, drawn over the page with multiply, so dark text stays readable. */
+  --highlight-yellow: #ffe066;
+  --highlight-green: #a8e6a1;
+  --highlight-blue: #a5d4ff;
+  --highlight-pink: #ffb3d1;
+  --highlight-orange: #ffc38a;
+
+  /* ---- Brand: "Reading Room" (calm green, Atkinson Hyperlegible; chosen by the owner, Q-11) ---- */
+  --primary: #0b6e5f;
+  --secondary: #e7f1ee;
+  --secondary-foreground: #0a4f44;
+  --accent: #e7f1ee;
+  --accent-foreground: #0a4f44;
+  --muted: #f5f3ee;
+  --ring: #0b6e5f;
+  --radius: 0.75rem;
+  --font-body: "Atkinson Hyperlegible", system-ui, sans-serif;
+  --font-heading: "Atkinson Hyperlegible", system-ui, sans-serif;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-tint: var(--destructive-tint);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-success: var(--success);
+  --color-success-tint: var(--success-tint);
+  --color-info: var(--info);
+  --color-info-tint: var(--info-tint);
+  --color-warning: var(--warning);
+  --color-warning-tint: var(--warning-tint);
+
+  --color-shelf-red: var(--shelf-red);
+  --color-shelf-red-tint: var(--shelf-red-tint);
+  --color-shelf-orange: var(--shelf-orange);
+  --color-shelf-orange-tint: var(--shelf-orange-tint);
+  --color-shelf-yellow: var(--shelf-yellow);
+  --color-shelf-yellow-tint: var(--shelf-yellow-tint);
+  --color-shelf-green: var(--shelf-green);
+  --color-shelf-green-tint: var(--shelf-green-tint);
+  --color-shelf-teal: var(--shelf-teal);
+  --color-shelf-teal-tint: var(--shelf-teal-tint);
+  --color-shelf-blue: var(--shelf-blue);
+  --color-shelf-blue-tint: var(--shelf-blue-tint);
+  --color-shelf-purple: var(--shelf-purple);
+  --color-shelf-purple-tint: var(--shelf-purple-tint);
+  --color-shelf-pink: var(--shelf-pink);
+  --color-shelf-pink-tint: var(--shelf-pink-tint);
+
+  --color-highlight-yellow: var(--highlight-yellow);
+  --color-highlight-green: var(--highlight-green);
+  --color-highlight-blue: var(--highlight-blue);
+  --color-highlight-pink: var(--highlight-pink);
+  --color-highlight-orange: var(--highlight-orange);
+
+  --font-sans: var(--font-body);
+  --font-heading: var(--font-heading);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  /* Everything is sized in rem, so this one line makes the whole app 12.5% larger than usual. */
+  html {
+    font-size: 112.5%;
+  }
+
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-body);
+    line-height: 1.5;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-heading);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }

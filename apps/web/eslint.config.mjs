@@ -15,7 +15,12 @@ export default defineConfig([
   {
     // Mock code stays inside src/mocks. The one door in is the provider that starts it.
     files: ["src/**/*.{ts,tsx}"],
-    ignores: ["src/mocks/**", "src/components/providers/app-providers.tsx"],
+    ignores: [
+      "src/mocks/**",
+      "src/components/providers/app-providers.tsx",
+      // Component tests run against the mock API, the same way the app does in mock mode.
+      "src/**/*.test.{ts,tsx}",
+    ],
     rules: {
       "no-restricted-imports": [
         "error",
