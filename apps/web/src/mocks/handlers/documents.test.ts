@@ -373,4 +373,17 @@ describe("simulated trouble", () => {
     expect(error).toMatchObject({ status: 500, code: "internal_error", message: "Boom" });
     await expect(unwrap(api.GET("/shelves"))).resolves.toBeDefined();
   });
+
+  it("can aim the failure at one address and leave the others alone", async () => {
+    controls.failNext = {
+      status: 503,
+      code: "provider_unavailable",
+      path: "/shelves",
+      remaining: 1,
+    };
+    await expect(unwrap(api.GET("/me"))).resolves.toBeDefined();
+    const error = await errorOf(unwrap(api.GET("/shelves")));
+    expect(error).toMatchObject({ status: 503 });
+    await expect(unwrap(api.GET("/shelves"))).resolves.toBeDefined();
+  });
 });

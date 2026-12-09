@@ -29,7 +29,7 @@ export function errorResponse(problem: ApiProblem): Response {
 function wrap(resolver: Resolver): Resolver {
   return async (info) => {
     try {
-      await beforeRequest();
+      await beforeRequest(info.request.url);
       return await resolver(info);
     } catch (error) {
       if (error instanceof ApiProblem) return errorResponse(error);
