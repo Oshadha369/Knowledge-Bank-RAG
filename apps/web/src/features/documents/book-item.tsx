@@ -8,10 +8,12 @@ import { Button } from "@/components/ui/button";
 import type { Document } from "@/lib/api/types";
 import { formatBytes } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { Progress } from "@/components/ui/progress";
 import { BookActions } from "./book-actions";
 import type { BookLayout } from "./book-view-store";
 import { useRetryDocument } from "./document-queries";
 import { fileKind } from "./file-types";
+import { useUploadFor } from "./upload/upload-store";
 
 const DATE = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 
@@ -34,6 +36,7 @@ export function BookItem({
   shelf?: { id: string; name: string } | undefined;
 }) {
   const retry = useRetryDocument();
+  const sending = useUploadFor(document.id);
   const Icon = fileKind(document.mime_type).icon;
   const list = layout === "list";
 
@@ -72,6 +75,14 @@ export function BookItem({
 
       <div className={cn("flex flex-col gap-2", list ? "sm:w-64 sm:items-end" : "")}>
         <StatusBadge status={document.status} />
+        {document.status === "uploading" && sending ? (
+          <Progress value={sending.progress} aria-label={`Uploading ${document.name}`} />
+        ) : null}
+        {document.status === "uploading" && !sending ? (
+          <p className="text-muted-foreground">
+            This upload didn&apos;t finish. Delete it and add the book again.
+          </p>
+        ) : null}
         {document.status === "failed" ? (
           <p className="text-destructive">
             {document.error_message ?? "We couldn't read this book."}

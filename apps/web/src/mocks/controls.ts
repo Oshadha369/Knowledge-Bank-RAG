@@ -6,6 +6,8 @@ export interface FailSpec {
   message?: string;
   /** How many requests fail. Default 1. */
   times?: number;
+  /** Only requests whose address contains this text fail, for example "/mock-storage". Default: the next requests, whatever they are. */
+  path?: string;
 }
 
 /** Knobs for making the mock slower, faster or broken. Tests and the browser console use them. */
@@ -49,11 +51,11 @@ export function sleep(ms: number): Promise<void> {
 }
 
 /** Called at the start of every API request: waits, then throws if a failure was queued. */
-export async function beforeRequest(): Promise<void> {
+export async function beforeRequest(url = ""): Promise<void> {
   const [min, max] = controls.latencyMs;
   await sleep(min + Math.random() * Math.max(0, max - min));
   const queued = controls.failNext;
-  if (queued && queued.remaining > 0) {
+  if (queued && queued.remaining > 0 && (!queued.path || url.includes(queued.path))) {
     queued.remaining -= 1;
     if (queued.remaining === 0) controls.failNext = null;
     throw new ApiProblem(

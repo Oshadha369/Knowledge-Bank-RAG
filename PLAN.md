@@ -4,11 +4,11 @@ The master roadmap. Decisions (D-), proposals (P-) and questions (Q-) are in [DE
 
 ## 1. Current status
 
-**As of 9 December 2026:** FE-1 to FE-5 accepted. FE-6 implemented and validated, awaiting acceptance. A shelf now lists its books as cards or rows, each with its kind, size, pages and a written status; books being read update by themselves. You can rename, move, download, delete and retry books, filter a shelf by name, and search every shelf from the sidebar. Opening a book (the viewer) is FE-8, and adding books is FE-7. There is no backend code. Nothing is committed by the agent.
+**As of 9 December 2026:** FE-1 to FE-6 accepted. FE-7 implemented and validated, awaiting acceptance. "Add books" on a shelf opens a window to drag in or choose many files. Each file is checked and sent on its own, so one bad file never stops the others, and every refusal says why. Uploaded books then appear on the shelf and are read in the background. Opening a book is FE-8. There is no backend code. Nothing is committed by the agent.
 
 **Decisions recorded 9 December 2026:** specifications approved as baseline (D-17); owner creates the Git/GitHub repository (D-18); CI in FE-1, no deployment without approval (D-19); license policy accepted (D-20).
 
-**Next:** the owner accepts FE-6, pushes, and authorizes FE-7. Nothing starts before that.
+**Next:** the owner accepts FE-7, pushes, and authorizes FE-8. Nothing starts before that.
 
 Found on the development machine:
 
@@ -77,8 +77,8 @@ Not installed yet: react-pdf, Storybook (not needed so far). Each arrives in the
 | FE-3 | Shared UI component system | Done |
 | FE-4 | Layout, navigation and shelves | Done |
 | FE-5 | Authentication and account | Done |
-| FE-6 | Document management | Awaiting acceptance |
-| FE-7 | Document upload | Not started |
+| FE-6 | Document management | Done |
+| FE-7 | Document upload | Awaiting acceptance |
 | FE-8 | Document viewer | Not started |
 | FE-9 | Highlights, notes and bookmarks | Not started |
 | FE-10 | RAG chat and streaming | Not started |
@@ -199,7 +199,7 @@ The source plan has five frontend sprints (F1â€“F5) and six backend sprints (B1â
 | Deliverables | Upload dialog and progress display |
 | Testing | Validation tests; e2e for success, wrong type, too large, over quota, failed upload and reload during processing |
 | Acceptance | One bad file does not stop the others; each rejection says why; status is right after reload; uploaded PDFs can be opened later in FE-8 |
-| Status | Not started |
+| Status | Awaiting acceptance. Built: add-books window (drag and drop, picker, many files); checks for kind, empty, size and storage before sending; up to three uploads at a time with progress, cancel, remove and try again; refusals from the server explained and leave no half-made book; uploads carry on when the window closes; an unfinished upload left by a reload is labelled and can be deleted. No new packages. Fixed: the shared Progress bar did not report its value to screen readers. Tests: file checks, the uploader against the mock (one bad file, retry, cancel, storage across a batch), the XHR wrapper, the window, Playwright for success, wrong type, empty, too big, server refusal, interrupted upload, reload while being read, phone, axe and 44 px targets |
 
 ### FE-8: Document viewer
 
