@@ -4,6 +4,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { loadSession } from "@/lib/auth/session-store";
 import { isMockMode } from "@/lib/env";
 import { makeQueryClient } from "@/lib/query/query-client";
 
@@ -30,11 +31,20 @@ function MockGate({ children }: { children: ReactNode }) {
   return ready ? children : null;
 }
 
+/** Reads the saved sign-in once, after the mock (if any) has set up its sign-in system. */
+function SessionLoader() {
+  useEffect(() => {
+    void loadSession();
+  }, []);
+  return null;
+}
+
 export function AppProviders({ children }: { children: ReactNode }) {
   const [queryClient] = useState(makeQueryClient);
   return (
     <MockGate>
       <QueryClientProvider client={queryClient}>
+        <SessionLoader />
         <TooltipProvider delayDuration={300}>{children}</TooltipProvider>
         <Toaster position="bottom-right" />
       </QueryClientProvider>

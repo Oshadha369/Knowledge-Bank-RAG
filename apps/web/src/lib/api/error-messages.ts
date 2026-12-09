@@ -1,10 +1,19 @@
 import { ApiError, NETWORK_ERROR_MESSAGE } from "@/lib/api/client";
+import { AuthError } from "@/lib/auth/errors";
 
 // Plain-language text for every failure. Never shows status codes, request ids or technical words (CLAUDE.md section 7).
 const MESSAGES: Record<string, string> = {
   network_error: NETWORK_ERROR_MESSAGE,
   validation_error: "Please check what you entered and try again.",
   unauthorized: "Please sign in to continue.",
+  confirmation_required: "Type DELETE exactly as shown to confirm.",
+  invalid_credentials: "That email and password don't match. Please try again.",
+  email_not_verified: "Please confirm your email first. We sent you a code.",
+  email_taken:
+    "An account with this email may already exist. Try signing in, or reset your password.",
+  invalid_code: "That code isn't right. Check it and try again.",
+  auth_unavailable: "Signing in isn't available yet.",
+  google_cancelled: "Google sign-in was cancelled.",
   shelf_not_found: "We couldn't find that shelf. It may have been removed.",
   document_not_found: "We couldn't find that book. It may have been removed.",
   chat_not_found: "We couldn't find that conversation. It may have been removed.",
@@ -30,6 +39,7 @@ const MESSAGES: Record<string, string> = {
 const FALLBACK = "Something went wrong. Please try again.";
 
 export function friendlyMessage(error: unknown): string {
+  if (error instanceof AuthError) return MESSAGES[error.code] ?? FALLBACK;
   if (error instanceof ApiError) {
     const known = MESSAGES[error.code];
     if (known) return known;

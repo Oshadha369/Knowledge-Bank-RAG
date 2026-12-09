@@ -1,8 +1,9 @@
+import { resetAccounts } from "./auth/accounts";
 import { controls, failNext, resetControls, type FailSpec } from "./controls";
 import { resetDb } from "./db/store";
 
 export interface KbMockControls {
-  /** Back to the sample data (or a brand-new empty account), then reloads the page. */
+  /** Back to the sample data (or a brand-new empty account) and the sample reader's account, then reloads. */
   reset(options?: { empty?: boolean }): Promise<void>;
   /** Makes every request wait between `min` and `max` ms. */
   setLatency(min: number, max?: number): void;
@@ -27,6 +28,7 @@ export function installWindowControls(): void {
   window.__kbMock = {
     async reset(options) {
       resetControls();
+      await resetAccounts();
       await resetDb(options);
       window.location.reload();
     },
