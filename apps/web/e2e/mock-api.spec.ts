@@ -1,13 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// The page itself is a placeholder in FE-2, so these tests talk to the mock API from inside the
+// These tests talk to the mock API from inside the
 // page, exactly as the app will. They prove the service worker, IndexedDB and streaming work in a
 // production build.
 
 async function openApp(page: Page) {
   await page.goto("/");
   // The app only renders once the mock API is running.
-  await expect(page.getByRole("heading", { level: 1, name: "Knowledge Bank" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Your library" })).toBeVisible();
 }
 
 function getJson<T>(page: Page, path: string): Promise<T> {
