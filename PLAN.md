@@ -4,11 +4,11 @@ The master roadmap. Decisions (D-), proposals (P-) and questions (Q-) are in [DE
 
 ## 1. Current status
 
-**As of 9 December 2026:** FE-1 to FE-4 accepted. FE-5 implemented and validated, awaiting acceptance. You now sign in before seeing the library (sample mode: a sample reader, or create an account and confirm it with a sample code). The account page shows usage, saves a name, downloads your data and deletes the account. The book list, uploads, the viewer and the assistant itself come in later phases. There is no backend code. Nothing is committed by the agent.
+**As of 9 December 2026:** FE-1 to FE-5 accepted. FE-6 implemented and validated, awaiting acceptance. A shelf now lists its books as cards or rows, each with its kind, size, pages and a written status; books being read update by themselves. You can rename, move, download, delete and retry books, filter a shelf by name, and search every shelf from the sidebar. Opening a book (the viewer) is FE-8, and adding books is FE-7. There is no backend code. Nothing is committed by the agent.
 
 **Decisions recorded 9 December 2026:** specifications approved as baseline (D-17); owner creates the Git/GitHub repository (D-18); CI in FE-1, no deployment without approval (D-19); license policy accepted (D-20).
 
-**Next:** the owner accepts FE-5, pushes, and authorizes FE-6. Nothing starts before that.
+**Next:** the owner accepts FE-6, pushes, and authorizes FE-7. Nothing starts before that.
 
 Found on the development machine:
 
@@ -76,8 +76,8 @@ Not installed yet: react-pdf, Storybook (not needed so far). Each arrives in the
 | FE-2 | API contract and mock API | Done |
 | FE-3 | Shared UI component system | Done |
 | FE-4 | Layout, navigation and shelves | Done |
-| FE-5 | Authentication and account | Awaiting acceptance |
-| FE-6 | Document management | Not started |
+| FE-5 | Authentication and account | Done |
+| FE-6 | Document management | Awaiting acceptance |
 | FE-7 | Document upload | Not started |
 | FE-8 | Document viewer | Not started |
 | FE-9 | Highlights, notes and bookmarks | Not started |
@@ -187,7 +187,7 @@ The source plan has five frontend sprints (F1â€“F5) and six backend sprints (B1â
 | Deliverables | Shelf screen with all document actions |
 | Testing | Component tests for every status; e2e for each action; long names and large shelves |
 | Acceptance | Every status is clear without relying on color; failed actions lose nothing; deletion confirms first |
-| Status | Not started |
+| Status | Awaiting acceptance. Built: card and row views (remembered), status in words with polling while a book is being read, rename, move, download, delete (says what goes with the book), retry with the reason shown, name filter on a shelf, library-wide search at `/search` from a sidebar box, "Show more" for long shelves. No new packages. Tests: every status, long names, paging, each action including a failed rename that keeps the typed name; Playwright for each action, search, processing finishing by itself, phone, tablet, axe and 44 px targets. Book names are not links yet because the viewer is FE-8 |
 
 ### FE-7: Document upload
 

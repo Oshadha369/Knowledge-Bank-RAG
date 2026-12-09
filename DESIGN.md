@@ -60,6 +60,7 @@ Each layer calls only the next. The folder layout is in CLAUDE.md section 6.
 | `/library` | Home: all shelves |
 | `/shelves/[shelfId]` | Books on a shelf |
 | `/documents/[documentId]?page=12` | Viewer; `page` makes citations linkable |
+| `/search?q=` | Books from every shelf whose name matches (FR-021) |
 | `/notes` | Short notes |
 | `/account` | Name, usage, data download, sign out, account deletion |
 
@@ -342,6 +343,8 @@ Target WCAG 2.1 AA (NFR-006).
 | D-29 | shadcn/ui resizable panels for the split view (was P-05). Move shelves up or down from a menu, not by dragging | The divider is keyboard operable; menu moves work for everyone and need no drag handling. Rename and recolor wait for the server (a duplicate name is an expected failure); moves show at once and roll back on failure |
 | D-30 | Auth behind one small adapter (was P-08): `lib/auth/adapter.ts` is the interface, `src/mocks/auth` the sample implementation, and a Supabase implementation replaces it later. Email confirmation and password reset use a 6-number code the person types, not a link | No token ever appears in a URL (CLAUDE.md section 10); the same screens work with Supabase's one-time codes. Accepted under the owner's "go with your recommendations" |
 | D-31 | Sample mode: one library per account (the sample reader has the sample books, new accounts start empty), code `123456`, sample reader `reader@example.com` with a published password, sessions last 8 hours and are kept in `localStorage`. The mock does not check tokens; `window.__kbMock.failNext({ status: 401, code: "unauthorized" })` simulates an ended session | Lets every flow and empty state be tried. Real session storage is decided with the backend (Q-15) |
+| D-32 | Book search is by name only, and lives in a box at the top of the sidebar that opens `/search`. A shelf has its own name filter above its books. Searching inside document text (FR-027) stays out until the owner asks | FR-021 to FR-024 are Must; FR-027 is Could. One search box everywhere is easiest to find |
+| D-33 | A shelf's books poll the list every 2 seconds while any is uploading or being read, then stop (FR-052). Edits and deletes wait for the server and refresh every list, because they change shelf counts and chat citations | Simple and always correct; the cost is one extra request after each change |
 
 ## 14. Proposals awaiting approval
 
