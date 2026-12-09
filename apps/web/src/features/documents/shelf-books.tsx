@@ -6,8 +6,10 @@ import { EmptyState } from "@/components/empty-state";
 import { FormField } from "@/components/form-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useShelves } from "@/features/shelves";
 import { BookCollection, LayoutToggle } from "./book-collection";
 import { useShelfDocuments } from "./document-queries";
+import { AddBooksButton } from "./upload/upload-dialog";
 
 function useDebounced(value: string, ms: number): string {
   const [settled, setSettled] = useState(value);
@@ -23,6 +25,7 @@ export function ShelfBooks({ shelfId }: { shelfId: string }) {
   const [text, setText] = useState("");
   const q = useDebounced(text.trim(), 300);
   const query = useShelfDocuments(shelfId, q);
+  const shelfName = useShelves().data?.find((shelf) => shelf.id === shelfId)?.name ?? "this shelf";
 
   return (
     <section aria-label="Books on this shelf" className="flex flex-col gap-4">
@@ -49,7 +52,10 @@ export function ShelfBooks({ shelfId }: { shelfId: string }) {
             </Button>
           ) : null}
         </div>
-        <LayoutToggle />
+        <div className="flex flex-wrap items-center gap-2">
+          <AddBooksButton shelfId={shelfId} shelfName={shelfName} />
+          <LayoutToggle />
+        </div>
       </div>
 
       <BookCollection
@@ -67,7 +73,8 @@ export function ShelfBooks({ shelfId }: { shelfId: string }) {
             <EmptyState
               icon={BookOpen}
               title="No books on this shelf yet"
-              description="Books you add to this shelf will appear here."
+              description="Add a PDF, Word, Excel, PowerPoint, text or Markdown file and it will appear here."
+              action={<AddBooksButton shelfId={shelfId} shelfName={shelfName} />}
             />
           )
         }
