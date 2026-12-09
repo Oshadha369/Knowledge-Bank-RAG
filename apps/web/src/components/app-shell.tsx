@@ -11,6 +11,7 @@ import {
   useChatUi,
 } from "@/features/chat";
 import { AccountLinks } from "@/features/account";
+import { BookSearchForm } from "@/features/documents";
 import { ShelfNav } from "@/features/shelves";
 import { Button } from "@/components/ui/button";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
@@ -82,6 +83,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <SheetContent side="left" className="w-80 max-w-[90vw] gap-4 p-4">
           <SheetTitle className={BRAND}>Knowledge Bank</SheetTitle>
           <SheetDescription className="sr-only">Choose a shelf</SheetDescription>
+          <BookSearchForm onDone={() => setMenuOpen(false)} />
           <ShelfNav onNavigate={() => setMenuOpen(false)} />
           <AccountLinks onNavigate={() => setMenuOpen(false)} />
         </SheetContent>
@@ -92,6 +94,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Link href="/library" className={BRAND}>
             Knowledge Bank
           </Link>
+          <BookSearchForm />
           <ShelfNav />
           <AccountLinks />
         </aside>
