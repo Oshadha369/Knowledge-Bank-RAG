@@ -1,7 +1,12 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { signedIn } from "./support";
 
 const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21aa"];
+
+test.beforeEach(async ({ page }) => {
+  await signedIn(page);
+});
 
 async function openLibrary(page: Page) {
   await page.goto("/library");

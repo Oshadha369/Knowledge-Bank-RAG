@@ -56,4 +56,4 @@ contracts/           openapi.yaml, the API contract
 
 ## Mock API
 
-Until the backend exists, the app talks to a mock API that runs in the browser (`NEXT_PUBLIC_API_MODE=mock`, the default). Its data is kept in your browser, so changes survive a reload. In the browser console, `window.__kbMock.reset()` restores the sample library; see [DESIGN.md](DESIGN.md) section 2.5 for the other controls.
+Until the backend exists, the app talks to a mock API that runs in the browser (`NEXT_PUBLIC_API_MODE=mock`, the default). Its data is kept in your browser, so changes survive a reload. In the browser console, `window.__kbMock.reset()` restores the sample library; see [DESIGN.md](DESIGN.md) section 2.5 for the other controls. To look around, sign in with `reader@example.com` and the password `reading-room-1`, or create an account (the confirmation code is `123456`; no email is sent).
