@@ -7,3 +7,4 @@ test-results
 
 packages/api-types/src/schema.d.ts
 apps/web/public/mockServiceWorker.js
+.impeccable

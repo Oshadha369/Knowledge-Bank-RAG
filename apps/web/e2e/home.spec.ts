@@ -1,13 +1,15 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-test("home page shows the product name", async ({ page }) => {
+test("the home address opens the library", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: "Knowledge Bank" })).toBeVisible();
+  await expect(page).toHaveURL(/\/library$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Your library" })).toBeVisible();
 });
 
-test("home page has no accessibility violations", async ({ page }) => {
-  await page.goto("/");
+test("the library has no accessibility violations", async ({ page }) => {
+  await page.goto("/library");
+  await expect(page.getByRole("link", { name: /Biology/ }).first()).toBeVisible();
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
     .analyze();

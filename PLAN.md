@@ -4,11 +4,11 @@ The master roadmap. Decisions (D-), proposals (P-) and questions (Q-) are in [DE
 
 ## 1. Current status
 
-**As of 9 December 2026:** FE-1 accepted and committed. FE-2 implemented and validated, awaiting the owner's acceptance. The web app is still a placeholder page, now with a complete mock API behind it; there is no backend code. Nothing is committed by the agent.
+**As of 9 December 2026:** FE-1 and FE-2 accepted and merged. FE-3 accepted (direction A). FE-4 implemented and validated, awaiting acceptance. The app opens on the library: a shelf sidebar, shelf create, change, move and delete, and an empty assistant panel with its launcher and draggable divider. The book list on a shelf, sign-in and the assistant itself come in later phases. There is no backend code. Nothing is committed by the agent.
 
 **Decisions recorded 9 December 2026:** specifications approved as baseline (D-17); owner creates the Git/GitHub repository (D-18); CI in FE-1, no deployment without approval (D-19); license policy accepted (D-20).
 
-**Next:** the owner reviews FE-2, commits and pushes, then authorizes FE-3 (shared UI component system; it needs the owner's visual choice, Q-11).
+**Next:** the owner accepts FE-4, pushes, and authorizes FE-5. Nothing starts before that.
 
 Found on the development machine:
 
@@ -46,7 +46,25 @@ Installed in FE-2:
 | @knowledge-bank/api-types (workspace package) | 0.0.0 |
 | openapi-typescript, @redocly/cli (root, dev) | 7.13.0, 2.87.0 |
 
-Not installed yet: Zustand, React Hook Form, react-pdf, Storybook. Each arrives in the phase that needs it. shadcn/ui is configured (`components.json`, `cn` helper) but has no components yet; they come in FE-3.
+Installed in FE-3:
+
+| Package | Purpose |
+| --- | --- |
+| radix-ui (single package) | Primitives behind the shadcn/ui components (MIT) |
+| sonner | Toast messages (MIT) |
+| @fontsource/atkinson-hyperlegible | The app typeface, self-hosted (OFL) |
+
+The shadcn/ui CLI also tried to add the npm packages `cn` and `next-themes`; both were removed (the app is light-only and `cn` is our own helper).
+
+Installed in FE-4:
+
+| Package | Purpose |
+| --- | --- |
+| zustand 5 | Shared UI state: assistant open, split width (MIT) |
+| react-hook-form, @hookform/resolvers | Shelf form with Zod validation (MIT) |
+| react-resizable-panels (via shadcn/ui `resizable`) | The draggable, keyboard-operable divider (MIT) |
+
+Not installed yet: react-pdf, Storybook (not needed so far). Each arrives in the phase that needs it.
 
 ### Phase overview
 
@@ -55,9 +73,9 @@ Not installed yet: Zustand, React Hook Form, react-pdf, Storybook. Each arrives 
 | DOC | Documentation foundation | Done (accepted; repository created) |
 | **Frontend** | | |
 | FE-1 | Repository and frontend foundation | Done |
-| FE-2 | API contract and mock API | Awaiting acceptance |
-| FE-3 | Shared UI component system | Not started |
-| FE-4 | Layout, navigation and shelves | Not started |
+| FE-2 | API contract and mock API | Done |
+| FE-3 | Shared UI component system | Done |
+| FE-4 | Layout, navigation and shelves | Awaiting acceptance |
 | FE-5 | Authentication and account | Not started |
 | FE-6 | Document management | Not started |
 | FE-7 | Document upload | Not started |
@@ -133,7 +151,7 @@ The source plan has five frontend sprints (F1â€“F5) and six backend sprints (B1â
 | Deliverables | Visual options for the owner; chosen tokens; a component gallery page |
 | Testing | Component tests for interaction and keyboard; contrast checks |
 | Acceptance | Owner approves the look; text meets AA contrast; targets are at least 44 px; no one-off colors |
-| Status | Not started |
+| Status | Awaiting acceptance. Built: tokens for the chosen direction A (the B and C options and the switcher were removed), 15 shadcn/ui primitives enlarged to 44 px, shared components (page header, empty, error, loading, confirm, status badge, toast), palette/icon/error-message helpers, `/design` gallery. Tests: contrast (22), component and keyboard behavior, Playwright axe and 44 px checks. Storybook not used (the gallery is enough) |
 
 ### FE-4: Layout, navigation and shelves
 
@@ -145,7 +163,7 @@ The source plan has five frontend sprints (F1â€“F5) and six backend sprints (B1â
 | Deliverables | Navigable app with working shelves |
 | Testing | Shelf e2e, including duplicate name and delete warning; layout tests |
 | Acceptance | Switching shelves takes one click; deleting states the number of books; the split divider works by mouse and keyboard |
-| Status | Not started |
+| Status | Awaiting acceptance. Built: app shell with always-visible shelf sidebar (menu button on small screens), library home, shelf page, create/change/move/delete shelves, empty assistant panel with launcher, side-by-side split with a draggable and keyboard-operable divider, full-screen assistant on small screens. Tests: list logic, shelf flows against the mock API, assistant state, Playwright for shelves, duplicate name, delete warning, divider by mouse and keyboard, phone layout, axe and 44 px targets. The shelf page shows the book count only; the list of books is FE-6 |
 
 ### FE-5: Authentication and account
 
