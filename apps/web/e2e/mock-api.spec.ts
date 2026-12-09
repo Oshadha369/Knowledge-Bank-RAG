@@ -1,10 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
+import { signedIn } from "./support";
 
 // These tests talk to the mock API from inside the
 // page, exactly as the app will. They prove the service worker, IndexedDB and streaming work in a
 // production build.
 
 async function openApp(page: Page) {
+  await signedIn(page);
   await page.goto("/");
   // The app only renders once the mock API is running.
   await expect(page.getByRole("heading", { level: 1, name: "Your library" })).toBeVisible();

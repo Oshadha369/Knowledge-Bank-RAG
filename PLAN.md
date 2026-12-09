@@ -4,11 +4,11 @@ The master roadmap. Decisions (D-), proposals (P-) and questions (Q-) are in [DE
 
 ## 1. Current status
 
-**As of 9 December 2026:** FE-1 and FE-2 accepted and merged. FE-3 accepted (direction A). FE-4 implemented and validated, awaiting acceptance. The app opens on the library: a shelf sidebar, shelf create, change, move and delete, and an empty assistant panel with its launcher and draggable divider. The book list on a shelf, sign-in and the assistant itself come in later phases. There is no backend code. Nothing is committed by the agent.
+**As of 9 December 2026:** FE-1 to FE-4 accepted. FE-5 implemented and validated, awaiting acceptance. You now sign in before seeing the library (sample mode: a sample reader, or create an account and confirm it with a sample code). The account page shows usage, saves a name, downloads your data and deletes the account. The book list, uploads, the viewer and the assistant itself come in later phases. There is no backend code. Nothing is committed by the agent.
 
 **Decisions recorded 9 December 2026:** specifications approved as baseline (D-17); owner creates the Git/GitHub repository (D-18); CI in FE-1, no deployment without approval (D-19); license policy accepted (D-20).
 
-**Next:** the owner accepts FE-4, pushes, and authorizes FE-5. Nothing starts before that.
+**Next:** the owner accepts FE-5, pushes, and authorizes FE-6. Nothing starts before that.
 
 Found on the development machine:
 
@@ -75,8 +75,8 @@ Not installed yet: react-pdf, Storybook (not needed so far). Each arrives in the
 | FE-1 | Repository and frontend foundation | Done |
 | FE-2 | API contract and mock API | Done |
 | FE-3 | Shared UI component system | Done |
-| FE-4 | Layout, navigation and shelves | Awaiting acceptance |
-| FE-5 | Authentication and account | Not started |
+| FE-4 | Layout, navigation and shelves | Done |
+| FE-5 | Authentication and account | Awaiting acceptance |
 | FE-6 | Document management | Not started |
 | FE-7 | Document upload | Not started |
 | FE-8 | Document viewer | Not started |
@@ -175,7 +175,7 @@ The source plan has five frontend sprints (F1â€“F5) and six backend sprints (B1â
 | Deliverables | Auth and account screens; auth adapter with mock implementation |
 | Testing | Form validation; e2e for each flow, wrong password and expired session |
 | Acceptance | All flows work in mock mode; no real passwords stored; account deletion needs explicit confirmation |
-| Status | Not started |
+| Status | Awaiting acceptance. Built: auth adapter (`lib/auth`) with a mock implementation in `src/mocks/auth`; sign in, sign up with emailed-code confirmation, forgot and reset password, Google button, sign out; signed-in guard that returns people to where they were going, including after the server ends a session; account page with name, usage, data download, delete account (type DELETE); AI-provider text at sign-up and on the account page. Each sample account has its own library; passwords are kept only as salted hashes. No new packages. Tests: auth logic and mock adapter, form and guard behavior, account page, Playwright for every flow including wrong password, expired session, account deletion, axe and 44 px targets |
 
 ### FE-6: Document management
 

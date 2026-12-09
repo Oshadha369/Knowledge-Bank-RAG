@@ -10,6 +10,7 @@ import {
   CHAT_MIN_PERCENT,
   useChatUi,
 } from "@/features/chat";
+import { AccountLinks } from "@/features/account";
 import { ShelfNav } from "@/features/shelves";
 import { Button } from "@/components/ui/button";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
@@ -82,6 +83,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <SheetTitle className={BRAND}>Knowledge Bank</SheetTitle>
           <SheetDescription className="sr-only">Choose a shelf</SheetDescription>
           <ShelfNav onNavigate={() => setMenuOpen(false)} />
+          <AccountLinks onNavigate={() => setMenuOpen(false)} />
         </SheetContent>
       </Sheet>
 
@@ -91,6 +93,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             Knowledge Bank
           </Link>
           <ShelfNav />
+          <AccountLinks />
         </aside>
 
         <div className="min-w-0 flex-1">
