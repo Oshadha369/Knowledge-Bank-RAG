@@ -2,6 +2,7 @@
 
 import { Menu } from "lucide-react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import {
   ChatLauncher,
@@ -53,12 +54,20 @@ function AssistantSplit() {
 export function AppShell({ children }: { children: ReactNode }) {
   const wide = useMediaQuery("(min-width: 1024px)");
   const [menuOpen, setMenuOpen] = useState(false);
+  // A book fills the page: no padding, no width limit, and it scrolls by itself.
+  const reading = usePathname().startsWith("/documents/");
   const chatOpen = useChatUi((state) => state.open);
   const setChatOpen = useChatUi((state) => state.setOpen);
 
   const page = (
-    <main id="main" tabIndex={-1} className="h-full overflow-y-auto p-4 md:p-8">
-      <div className="mx-auto max-w-5xl">{children}</div>
+    <main
+      id="main"
+      tabIndex={-1}
+      className={
+        reading ? "h-full overflow-hidden" : "h-full overflow-y-auto p-4 pb-24 md:p-8 md:pb-24"
+      }
+    >
+      {reading ? children : <div className="mx-auto max-w-5xl">{children}</div>}
     </main>
   );
 
