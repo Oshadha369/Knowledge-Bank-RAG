@@ -4,11 +4,11 @@ The master roadmap. Decisions (D-), proposals (P-) and questions (Q-) are in [DE
 
 ## 1. Current status
 
-**As of 9 December 2026:** FE-1 to FE-6 accepted. FE-7 implemented and validated, awaiting acceptance. "Add books" on a shelf opens a window to drag in or choose many files. Each file is checked and sent on its own, so one bad file never stops the others, and every refusal says why. Uploaded books then appear on the shelf and are read in the background. Opening a book is FE-8. There is no backend code. Nothing is committed by the agent.
+**As of 9 December 2026:** FE-1 to FE-7 accepted. FE-8 implemented and validated, awaiting acceptance. A ready book opens in the same page, in a full-width reader with page buttons, a page box, zoom and fit to width. It remembers the page and zoom, opens at the page in a `?page=` link, shares the screen with the assistant, and draws only the pages near the screen, so a 300-page book stays quick. A damaged file shows a friendly message. The highlight approach for risk R06 is confirmed. There is no backend code. Nothing is committed by the agent.
 
 **Decisions recorded 9 December 2026:** specifications approved as baseline (D-17); owner creates the Git/GitHub repository (D-18); CI in FE-1, no deployment without approval (D-19); license policy accepted (D-20).
 
-**Next:** the owner accepts FE-7, pushes, and authorizes FE-8. Nothing starts before that.
+**Next:** the owner accepts FE-8, pushes, and authorizes FE-9. Nothing starts before that.
 
 Found on the development machine:
 
@@ -56,6 +56,13 @@ Installed in FE-3:
 
 The shadcn/ui CLI also tried to add the npm packages `cn` and `next-themes`; both were removed (the app is light-only and `cn` is our own helper).
 
+Installed in FE-8:
+
+| Package | Purpose |
+| --- | --- |
+| react-pdf 11.1.0 | Draws PDF pages and a selectable text layer (MIT) |
+| pdfjs-dist 6.5.438 | The PDF engine behind react-pdf; listed directly so its worker file can be loaded (Apache-2.0). Keep the version equal to the one react-pdf asks for |
+
 Installed in FE-4:
 
 | Package | Purpose |
@@ -78,8 +85,8 @@ Not installed yet: react-pdf, Storybook (not needed so far). Each arrives in the
 | FE-4 | Layout, navigation and shelves | Done |
 | FE-5 | Authentication and account | Done |
 | FE-6 | Document management | Done |
-| FE-7 | Document upload | Awaiting acceptance |
-| FE-8 | Document viewer | Not started |
+| FE-7 | Document upload | Done |
+| FE-8 | Document viewer | Awaiting acceptance |
 | FE-9 | Highlights, notes and bookmarks | Not started |
 | FE-10 | RAG chat and streaming | Not started |
 | FE-11 | Chat history and conversations | Not started |
@@ -211,7 +218,7 @@ The source plan has five frontend sprints (F1â€“F5) and six backend sprints (B1â
 | Deliverables | Viewer screen; confirmed highlight approach |
 | Testing | Coordinate unit tests; e2e for navigation, zoom, position and `?page=` links; a document of 300 or more pages |
 | Acceptance | Opens in the same page; text is selectable; long documents scroll smoothly; corrupt files show a friendly error |
-| Status | Not started |
+| Status | Awaiting acceptance. Built: the book opens at `/documents/{id}` inside the app frame; page buttons, a page box, zoom steps and fit to width; the last page and zoom are remembered; a `?page=` link wins over the remembered page and a number past the end opens the last page; selectable text; only pages near the screen are drawn; the assistant opens beside the book and the pages refit; messages for a book still being read, failed, missing, unreachable and damaged. Books on a shelf now have an Open button and a name link. Highlight prototype: the coordinate maths and a browser check that a selection keeps the same fractions at every zoom. New packages: react-pdf 11.1.0 (MIT) and pdfjs-dist 6.5.438 (Apache-2.0). Tests: layout, zoom and coordinate unit tests; component tests for each state and the saving of the place; Playwright for opening, selecting text, navigation, `?page=`, zoom, remembered place, a 320-page book, a damaged file, a missing book, the assistant beside the book, coordinates at six zoom levels, keyboard, axe, 44 px targets and a phone |
 
 ### FE-9: Highlights, notes and bookmarks
 

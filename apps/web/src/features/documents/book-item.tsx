@@ -1,6 +1,6 @@
 "use client";
 
-import { RotateCcw } from "lucide-react";
+import { BookOpen, RotateCcw } from "lucide-react";
 import Link from "next/link";
 import { notify } from "@/components/notify";
 import { StatusBadge } from "@/components/status-badge";
@@ -56,7 +56,13 @@ export function BookItem({
             title={document.name}
             className="line-clamp-2 font-heading text-lg font-semibold [overflow-wrap:anywhere]"
           >
-            {document.name}
+            {document.status === "ready" ? (
+              <Link href={`/documents/${document.id}`} className="hover:underline">
+                {document.name}
+              </Link>
+            ) : (
+              document.name
+            )}
           </h3>
           <p className="text-muted-foreground">{details(document)}</p>
           <p className="text-muted-foreground">
@@ -89,6 +95,13 @@ export function BookItem({
           </p>
         ) : null}
         <div className="flex flex-wrap gap-2">
+          {document.status === "ready" ? (
+            <Button asChild>
+              <Link href={`/documents/${document.id}`} aria-label={`Open ${document.name}`}>
+                <BookOpen aria-hidden="true" /> Open
+              </Link>
+            </Button>
+          ) : null}
           {document.status === "failed" ? (
             <Button
               variant="secondary"
