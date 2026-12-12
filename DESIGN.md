@@ -151,6 +151,17 @@ Errors arrive as `{ error: { code, message, request_id, details } }`. The UI map
 - Render only pages near the viewport, so long documents stay responsive.
 - Last page and zoom are saved per document (FR-036).
 
+### 4.1 How the viewer works (D-35)
+
+- Pages are placed by arithmetic, not measured: every page has a reserved box, so the scroll bar is right, a jump to any page lands exactly, and a 300-page book needs no layout work. Pages not yet measured use the size of page 1; each page corrects its own size when drawn.
+- Only pages within one screen height of the visible area hold a canvas and text layer; the rest are empty boxes.
+- The current page is the one at 24 px below the top edge. A jump leaves 8 px above its page, so rounding in scroll positions can never put a jump on the page before.
+- Zoom or resize keeps the same place inside the same page. "Fit to width" follows the width of the scrolling area, so it refits when the assistant opens.
+- 100% means a page at its PDF size, one PDF unit per pixel. The saved `zoom` is the scale in use; with `fit_width` the mode wins on the next visit.
+- The reading state is saved 800 ms after the reader stops and once more on leaving. Nothing is saved until the start page is in place, so a visit never overwrites the saved place with page 1.
+- react-pdf is used with `suspense={false}`. With its default, a damaged file throws to the page's error screen instead of calling `onLoadError`.
+- Highlights (R06, confirmed in FE-8): `src/features/viewer/highlight-coords.ts` turns the rectangles of a selection into fractions of the page box and back; the unit tests cover many zoom levels and positions, and a Playwright test confirms that pdf.js's own text layer gives the same fractions at six zoom levels. Not yet checked on a real rotated PDF (FE-9 lists rotated pages).
+
 A highlight stores its page and rectangles relative to page size, so it is correct at any zoom:
 
 ```json
@@ -346,6 +357,7 @@ Target WCAG 2.1 AA (NFR-006).
 | D-32 | Book search is by name only, and lives in a box at the top of the sidebar that opens `/search`. A shelf has its own name filter above its books. Searching inside document text (FR-027) stays out until the owner asks | FR-021 to FR-024 are Must; FR-027 is Could. One search box everywhere is easiest to find |
 | D-33 | A shelf's books poll the list every 2 seconds while any is uploading or being read, then stop (FR-052). Edits and deletes wait for the server and refresh every list, because they change shelf counts and chat citations | Simple and always correct; the cost is one extra request after each change |
 | D-34 | Uploads: each file is checked in the browser first (kind, empty, size, storage left counted across the batch); up to three are sent at a time; the server's checks still apply and its refusal is explained. A failed or cancelled upload deletes its half-made record. Upload state lives in a Zustand store outside the window, so closing it does not stop anything; reloading does, and the leftover book says its upload did not finish. A file type is judged by its ending (PDF, DOCX, XLSX, PPTX, TXT, MD) | Matches the contract's allow-list; keeps one bad file from blocking others (FR-020, FR-025). Resuming across a reload needs backend support and is not attempted |
+| D-35 | The viewer: page boxes placed by arithmetic and only nearby pages drawn; the reading state saved after 800 ms of rest and on leaving; a `?page=` link beats the remembered page; 100% is the PDF's own size; react-pdf without suspense so damaged files show a friendly message; the book fills the page, so the app frame drops its padding and width limit on `/documents/*` (FR-030, FR-031, FR-036, FR-037, FR-041; R06) | Smooth long documents and one place for every format. Details in section 4.1 |
 
 ## 14. Proposals awaiting approval
 

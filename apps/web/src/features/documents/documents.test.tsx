@@ -97,6 +97,30 @@ describe("a book on its own", () => {
     expect(screen.getByText(words)).toBeInTheDocument();
   });
 
+  it("opens a ready book from its name and from an Open button, and only a ready one", () => {
+    const { rerender } = renderWithApp(
+      <ul>
+        <BookItem document={doc({ id: "abc", name: "Notes", status: "ready" })} layout="grid" />
+      </ul>,
+    );
+    expect(screen.getByRole("link", { name: "Notes" })).toHaveAttribute("href", "/documents/abc");
+    expect(screen.getByRole("link", { name: "Open Notes" })).toHaveAttribute(
+      "href",
+      "/documents/abc",
+    );
+
+    for (const status of ["uploading", "processing", "failed"] as const) {
+      rerender(
+        <QueryClientProvider client={new QueryClient()}>
+          <ul>
+            <BookItem document={doc({ id: "abc", name: "Notes", status })} layout="grid" />
+          </ul>
+        </QueryClientProvider>,
+      );
+      expect(screen.queryByRole("link", { name: /Notes/ })).toBeNull();
+    }
+  });
+
   it("explains a failure and offers to try again", () => {
     renderWithApp(
       <ul>
