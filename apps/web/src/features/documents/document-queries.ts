@@ -1,6 +1,6 @@
 "use client";
 
-import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient, unwrap } from "@/lib/api/client";
 import type { Document } from "@/lib/api/types";
 
@@ -11,6 +11,7 @@ export const documentKeys = {
   all: ["documents"] as const,
   shelf: (shelfId: string, q: string) => [...documentKeys.all, "shelf", shelfId, q] as const,
   search: (q: string) => [...documentKeys.all, "search", q] as const,
+  one: (id: string) => [...documentKeys.all, "one", id] as const,
 };
 
 export const isBusy = (document: Document) =>
@@ -116,6 +117,18 @@ export function useDownloadDocument() {
       link.href = url;
       link.download = document.original_filename;
       link.click();
+    },
+  });
+}
+
+/** One book. Checks again every couple of seconds while it is still being read, so a book opened too early opens itself. */
+export function useDocument(id: string) {
+  return useQuery({
+    queryKey: documentKeys.one(id),
+    queryFn: () => unwrap(apiClient.GET("/documents/{id}", { params: { path: { id } } })),
+    refetchInterval: (query) => {
+      const document = query.state.data;
+      return document && isBusy(document) ? POLL_MS : false;
     },
   });
 }
