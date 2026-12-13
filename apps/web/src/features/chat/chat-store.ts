@@ -3,7 +3,8 @@ import { persist } from "zustand/middleware";
 
 export const CHAT_MIN_PERCENT = 25;
 export const CHAT_MAX_PERCENT = 70;
-export const CHAT_DEFAULT_PERCENT = 40;
+/** Half each, so a book and the assistant sit side by side (FR-040, FR-041). */
+export const CHAT_DEFAULT_PERCENT = 50;
 
 interface ChatUiState {
   /** Whether the assistant panel is showing. */
