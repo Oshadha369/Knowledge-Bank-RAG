@@ -2,6 +2,9 @@ import { defineConfig, devices } from "@playwright/test";
 
 const port = 3100;
 
+/** Under automation, Firefox and WebKit draw PDF pages far more slowly than Chromium. */
+const SLOWER = { timeout: 90_000, expect: { timeout: 20_000 } };
+
 export default defineConfig({
   testDir: "./e2e",
   forbidOnly: !!process.env.CI,
@@ -11,14 +14,8 @@ export default defineConfig({
   // The engines behind Chrome and Edge, Firefox, and Safari (NFR-010).
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },
-    {
-      name: "firefox",
-      use: { ...devices["Desktop Firefox"] },
-      // Firefox draws PDF pages far more slowly under automation.
-      timeout: 90_000,
-      expect: { timeout: 20_000 },
-    },
-    { name: "webkit", use: { ...devices["Desktop Safari"] } },
+    { name: "firefox", use: { ...devices["Desktop Firefox"] }, ...SLOWER },
+    { name: "webkit", use: { ...devices["Desktop Safari"] }, ...SLOWER },
   ],
   webServer: {
     command: `pnpm exec next start --port ${port}`,

@@ -26,7 +26,9 @@ export const test = base.extend({
     });
     await provide(saved);
     await saved.close();
-    await rm(profile, { recursive: true, force: true });
+    // Windows can hold a file open a moment after the browser has closed. A leftover temporary
+    // folder is not a reason to fail a test that passed.
+    await rm(profile, { recursive: true, force: true, maxRetries: 10 }).catch(() => undefined);
   },
 });
 
