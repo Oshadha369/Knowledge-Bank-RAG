@@ -1,6 +1,7 @@
 "use client";
 
 import { BookOpen, Copy, RotateCcw } from "lucide-react";
+import { memo } from "react";
 import Markdown, { type Components } from "react-markdown";
 import { notify } from "@/components/notify";
 import { Button } from "@/components/ui/button";
@@ -36,6 +37,15 @@ const COMPONENTS: Components = {
     </pre>
   ),
 };
+
+// Kept from being read again while another answer streams, which matters in a long conversation.
+const AnswerText = memo(function AnswerText({ text }: { text: string }) {
+  return (
+    <Markdown components={COMPONENTS} disallowedElements={BLOCKED} unwrapDisallowed skipHtml>
+      {text}
+    </Markdown>
+  );
+});
 
 /** The names of the books a question was about. */
 function MentionedBook({ id }: { id: string }) {
@@ -135,9 +145,7 @@ export function AnswerBlock({
   return (
     <article aria-label="Answer" className="grid gap-3">
       <div className="grid gap-3 break-words">
-        <Markdown components={COMPONENTS} disallowedElements={BLOCKED} unwrapDisallowed skipHtml>
-          {text}
-        </Markdown>
+        <AnswerText text={text} />
       </div>
       {note ? <p className="text-sm font-semibold text-muted-foreground">{note}</p> : null}
       <Sources citations={citations} onOpen={onOpenSource} />

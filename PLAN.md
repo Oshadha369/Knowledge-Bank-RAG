@@ -4,11 +4,11 @@ The master roadmap. Decisions (D-), proposals (P-) and questions (Q-) are in [DE
 
 ## 1. Current status
 
-**As of 13 December 2026:** FE-1 to FE-9 accepted. FE-10 implemented and validated, awaiting acceptance. The assistant answers in a panel beside the page: answers stream in, books can be chosen with "@", sources open their page, and an answer can be stopped, copied or written again. Answers are scripted by the mock. There is no backend code. Nothing is committed by the agent.
+**As of 13 December 2026:** FE-1 to FE-10 accepted. FE-11 implemented and validated, awaiting acceptance. Several conversations can be kept: listed, opened, renamed and deleted, each with its own history, typed question and answer in progress, so switching mid-answer loses nothing. There is no backend code. Nothing is committed by the agent.
 
 **Decisions recorded 9 December 2026:** specifications approved as baseline (D-17); owner creates the Git/GitHub repository (D-18); CI in FE-1, no deployment without approval (D-19); license policy accepted (D-20).
 
-**Next:** the owner accepts FE-10, pushes, and authorizes FE-11. Nothing starts before that.
+**Next:** the owner accepts FE-11, pushes, and authorizes FE-12. Nothing starts before that.
 
 Found on the development machine:
 
@@ -254,7 +254,7 @@ The source plan has five frontend sprints (F1â€“F5) and six backend sprints (B1â
 | Deliverables | Working single-conversation chat |
 | Testing | Stream-state tests; e2e for mentions, citations, stop, error and retry; lost connection |
 | Acceptance | Asking about two books cites only those two; a citation opens the right page beside the chat; stopping keeps partial text; mention picker works by keyboard |
-| Status | Awaiting acceptance (13 December 2026) |
+| Status | Done, accepted 13 December 2026 |
 
 One conversation at a time: the panel shows the most recent one, and a new one is made with the first question. Listing and switching are FE-11. New dependency: `react-markdown` 10.1.0 (MIT).
 
@@ -268,7 +268,9 @@ One conversation at a time: the panel shows the most recent one, and a new one i
 | Deliverables | Conversation list and management |
 | Testing | e2e for each action, reload, switching during a stream, and long histories |
 | Acceptance | Conversations persist and never mix; switching mid-answer loses nothing |
-| Status | Not started |
+| Status | Awaiting acceptance (13 December 2026) |
+
+No new packages. Follow-up questions are sent in their conversation; the mock imitates context by borrowing the earlier question's words, and real rewriting is backend work. Also fixed: delete confirmations (books, shelves, notes, since FE-5) showed the normal button color instead of the danger color.
 
 ### FE-12: Responsive, accessibility and polish
 

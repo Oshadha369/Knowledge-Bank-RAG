@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { useMentionChoices } from "./chat-queries";
-import { MAX_MENTIONS, useComposer, type Mention } from "./composer-store";
+import { EMPTY_DRAFT, MAX_MENTIONS, useComposer, type Mention } from "./composer-store";
 import { findMention } from "./mention";
 
 const MAX_QUESTION = 4000;
@@ -19,19 +19,24 @@ function useOpenShelf(): string | null {
 }
 
 export function Composer({
+  chatKey,
   ready,
   answering,
   onSend,
   onStop,
 }: {
+  /** The conversation the question is for. */
+  chatKey: string;
   /** False until the conversation has loaded. */
   ready: boolean;
   answering: boolean;
   onSend: (question: { content: string; mentions: Mention[]; shelfId: string | null }) => void;
   onStop: () => void;
 }) {
-  const { draft, mentions, shelfOnly, setDraft, addMention, removeMention, setShelfOnly } =
-    useComposer();
+  const { draft, mentions } = useComposer((state) => state.drafts[chatKey] ?? EMPTY_DRAFT);
+  const { shelfOnly, setShelfOnly, addMention, removeMention } = useComposer();
+  const saveDraft = useComposer((state) => state.setDraft);
+  const setDraft = (text: string) => saveDraft(chatKey, text);
   const shelfId = useOpenShelf();
   const field = useRef<HTMLTextAreaElement>(null);
   const [cursor, setCursor] = useState(0);
@@ -60,7 +65,7 @@ export function Composer({
   const choose = (book: Mention) => {
     if (!typing) return;
     setDraft(draft.slice(0, typing.start) + draft.slice(cursor));
-    addMention({ id: book.id, name: book.name });
+    addMention(chatKey, { id: book.id, name: book.name });
     moveCursor(typing.start);
     setHighlighted(0);
     field.current?.focus();
@@ -88,16 +93,18 @@ export function Composer({
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.nativeEvent.isComposing) return;
+    // Books still being looked up, or a list left from an earlier search: sending now would ask
+    // about the whole library, and choosing could pick the wrong book.
+    const looking = picking && (found.isPending || found.isPlaceholderData);
+    if (looking && event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      return;
+    }
     if (picking && choices.length > 0) {
       const step = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
       if (step) {
         event.preventDefault();
         setHighlighted((active + step + choices.length) % choices.length);
-        return;
-      }
-      // The list still shows an earlier search: choosing from it could pick the wrong book.
-      if (found.isPlaceholderData && event.key === "Enter" && !event.shiftKey) {
-        event.preventDefault();
         return;
       }
       const book = found.isPlaceholderData ? undefined : choices[active];
@@ -134,7 +141,7 @@ export function Composer({
                 type="button"
                 variant="secondary"
                 className="h-auto min-h-11 max-w-full text-left whitespace-normal"
-                onClick={() => removeMention(mention.id)}
+                onClick={() => removeMention(chatKey, mention.id)}
               >
                 <BookOpen aria-hidden="true" />
                 <span className="min-w-0 break-words">{mention.name}</span>

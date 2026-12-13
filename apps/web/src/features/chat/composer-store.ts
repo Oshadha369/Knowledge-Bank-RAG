@@ -8,30 +8,70 @@ export interface Mention {
   name: string;
 }
 
-interface ComposerState {
-  /** The question being typed. Kept here so it survives the panel closing. */
+export interface Draft {
   draft: string;
   mentions: Mention[];
+}
+
+export const EMPTY_DRAFT: Draft = { draft: "", mentions: [] };
+
+interface ComposerState {
+  /**
+   * What is being typed, for each conversation on its own, so switching never carries a question
+   * into another one. Kept here so it also survives the panel closing.
+   */
+  drafts: Record<string, Draft>;
   /** With no books named, search only the shelf that is open. */
   shelfOnly: boolean;
-  setDraft: (draft: string) => void;
-  addMention: (mention: Mention) => void;
-  removeMention: (id: string) => void;
+  setDraft: (key: string, draft: string) => void;
+  setQuestion: (key: string, question: Draft) => void;
+  addMention: (key: string, mention: Mention) => void;
+  removeMention: (key: string, id: string) => void;
   setShelfOnly: (shelfOnly: boolean) => void;
+  /** Moves what was typed when a conversation gets its real id. */
+  move: (from: string, to: string) => void;
+  forget: (key: string) => void;
+}
+
+function change(
+  state: ComposerState,
+  key: string,
+  edit: (draft: Draft) => Partial<Draft>,
+): Pick<ComposerState, "drafts"> {
+  const before = state.drafts[key] ?? EMPTY_DRAFT;
+  return { drafts: { ...state.drafts, [key]: { ...before, ...edit(before) } } };
 }
 
 export const useComposer = create<ComposerState>()((set) => ({
-  draft: "",
-  mentions: [],
+  drafts: {},
   shelfOnly: false,
-  setDraft: (draft) => set({ draft }),
-  addMention: (mention) =>
+  setDraft: (key, draft) => set((state) => change(state, key, () => ({ draft }))),
+  setQuestion: (key, question) => set((state) => change(state, key, () => question)),
+  addMention: (key, mention) =>
     set((state) =>
-      state.mentions.length >= MAX_MENTIONS || state.mentions.some((item) => item.id === mention.id)
-        ? state
-        : { mentions: [...state.mentions, mention] },
+      change(state, key, ({ mentions }) => ({
+        mentions:
+          mentions.length >= MAX_MENTIONS || mentions.some((item) => item.id === mention.id)
+            ? mentions
+            : [...mentions, mention],
+      })),
     ),
-  removeMention: (id) =>
-    set((state) => ({ mentions: state.mentions.filter((item) => item.id !== id) })),
+  removeMention: (key, id) =>
+    set((state) =>
+      change(state, key, ({ mentions }) => ({
+        mentions: mentions.filter((item) => item.id !== id),
+      })),
+    ),
   setShelfOnly: (shelfOnly) => set({ shelfOnly }),
+  move: (from, to) =>
+    set((state) => {
+      const { [from]: moved, ...rest } = state.drafts;
+      return moved ? { drafts: { ...rest, [to]: moved } } : state;
+    }),
+  forget: (key) =>
+    set((state) => {
+      const rest = { ...state.drafts };
+      delete rest[key];
+      return { drafts: rest };
+    }),
 }));
