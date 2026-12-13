@@ -2,7 +2,7 @@
 
 import { AtSign, BookOpen, Send, Square, X } from "lucide-react";
 import { usePathname } from "next/navigation";
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -45,6 +45,15 @@ export function Composer({
   const listId = useId();
   const fieldId = useId();
 
+  // A caret position waiting for the text it belongs to. It is set as soon as that text is in the
+  // box, before the next key can arrive: any later and it would move the caret under the typing.
+  const pendingCaret = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    if (pendingCaret.current === null) return;
+    field.current?.setSelectionRange(pendingCaret.current, pendingCaret.current);
+    pendingCaret.current = null;
+  });
+
   // Opening the assistant puts the cursor where the question goes.
   useEffect(() => field.current?.focus(), []);
 
@@ -62,7 +71,7 @@ export function Composer({
 
   const moveCursor = (position: number) => {
     setCursor(position);
-    requestAnimationFrame(() => field.current?.setSelectionRange(position, position));
+    pendingCaret.current = position;
   };
 
   const choose = (book: Mention) => {

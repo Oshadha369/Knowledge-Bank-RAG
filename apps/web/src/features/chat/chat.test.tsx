@@ -313,6 +313,28 @@ describe("problems found in review", () => {
     ).toBeInTheDocument();
   });
 
+  it("leaves the caret alone once the person is typing again", async () => {
+    const { user } = await open();
+    // Held frames stand in for a slow device, where one can arrive after the next key.
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal("requestAnimationFrame", (frame: FrameRequestCallback) => frames.push(frame));
+    const typeAcrossFrame = async (first: string, rest: string) => {
+      await user.keyboard(first);
+      frames.splice(0).forEach((frame) => frame(0));
+      await user.keyboard(rest);
+    };
+
+    await mention(user, "Cell Biology No", "Cell Biology Notes");
+    await typeAcrossFrame("@M", "icro");
+    expect(field()).toHaveValue("@Micro");
+
+    await user.clear(field());
+    await user.click(screen.getByRole("button", { name: "Choose a book" }));
+    await typeAcrossFrame("M", "icro");
+    expect(field()).toHaveValue("@Micro");
+    vi.unstubAllGlobals();
+  });
+
   it("never chooses a book from an earlier search", async () => {
     const { user } = await open();
     await user.type(field(), "@");
