@@ -3,6 +3,9 @@
 @import "@fontsource/atkinson-hyperlegible/400.css";
 @import "@fontsource/atkinson-hyperlegible/700.css";
 
+/* Little height: 200% zoom on a laptop, or a phone held sideways. */
+@custom-variant short (@media (max-height: 35rem));
+
 /*
   Design tokens. The app is light only. Every color is a hex value on purpose: a test
   (src/styles/contrast.test.ts) reads this file and checks the WCAG contrast of each pairing.

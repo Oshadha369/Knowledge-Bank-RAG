@@ -14,7 +14,7 @@ import {
   isNewChat,
   newChatKey,
   regenerate,
-  selectChat,
+  openFirstChat,
   startNewChat,
   stop,
   useAnswer,
@@ -49,7 +49,7 @@ export function ChatPanel({
 
   // The most recent conversation opens first. Once chosen it stays, however the order then changes.
   useEffect(() => {
-    if (selected === null && chats.data) selectChat(mostRecent ?? newChatKey());
+    if (selected === null && chats.data) openFirstChat(mostRecent ?? newChatKey());
   }, [selected, chats.data, mostRecent]);
 
   // A conversation past the first page still needs its name: read on until it is found.
@@ -75,10 +75,15 @@ export function ChatPanel({
 
   return (
     <section aria-label="Assistant" className="flex h-full flex-col bg-background">
-      <header className="grid gap-2 border-b border-border p-3">
+      <header
+        className={cn(
+          "grid gap-2 border-b border-border p-3 short:flex short:flex-wrap short:items-center short:p-2",
+          overPage && "short:pr-14",
+        )}
+      >
         {/* The sheet on small screens has its own close button in this corner. */}
-        <div className="flex min-h-11 items-center justify-between gap-2">
-          <div className={cn("min-w-0", overPage && "pr-12")}>
+        <div className="flex min-h-11 items-center justify-between gap-2 short:flex-1">
+          <div className={cn("min-w-0", overPage && "pr-12 short:pr-0")}>
             <h2 className="font-heading text-xl font-semibold">Ask your books</h2>
             {listing ? null : (
               <p className="truncate text-sm text-muted-foreground" title={title}>
@@ -92,7 +97,7 @@ export function ChatPanel({
             </Button>
           )}
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 short:flex-nowrap">
           {listing ? (
             <Button variant="outline" className="flex-1" onClick={() => setListing(false)}>
               <ArrowLeft aria-hidden="true" /> Back

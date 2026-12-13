@@ -10,6 +10,7 @@ A personal library on the web: organize documents on shelves, read and annotate 
 | --- | --- |
 | [PLAN.md](PLAN.md) | Phases and current status |
 | [DESIGN.md](DESIGN.md) | Architecture and decisions |
+| [FRONTEND-ACCEPTANCE.md](FRONTEND-ACCEPTANCE.md) | Frontend requirement checklist and test report |
 | [CLAUDE.md](CLAUDE.md), [GEMINI.md](GEMINI.md) | Rules for AI coding agents (kept identical) |
 
 The original specification Word files are kept locally in `files/` and are not committed.
@@ -43,7 +44,7 @@ Run from the repository root.
 | `pnpm generate:api-types` | Regenerate TypeScript types from the contract |
 | `pnpm format` / `pnpm format:check` | Prettier |
 
-First time running end-to-end tests: `pnpm --filter web exec playwright install chromium`.
+First time running end-to-end tests: `pnpm --filter web exec playwright install chromium firefox webkit`.
 
 ## Layout
 

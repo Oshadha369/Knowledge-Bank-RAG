@@ -2,6 +2,7 @@
 
 import { Library } from "lucide-react";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
 import { ListSkeleton } from "@/components/loading-state";
@@ -15,7 +16,7 @@ import { booksLabel } from "./shelf-list";
 import { useShelves } from "./shelf-queries";
 
 /** Home: every shelf as a card. */
-export function LibraryView() {
+export function LibraryView({ guide }: { guide?: ReactNode }) {
   const shelves = useShelves();
 
   return (
@@ -42,8 +43,9 @@ export function LibraryView() {
           action={<NewShelfButton />}
         />
       ) : null}
+      {guide}
       {shelves.data && shelves.data.length > 0 ? (
-        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="grid gap-4 @lg:grid-cols-2 @3xl:grid-cols-3">
           {shelves.data.map((shelf) => {
             const Icon = SHELF_ICONS[shelf.icon];
             const color = SHELF_COLOR_CLASSES[shelf.color];

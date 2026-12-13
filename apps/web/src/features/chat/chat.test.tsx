@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Toaster } from "@/components/ui/sonner";
@@ -353,6 +353,31 @@ describe("problems found in review", () => {
     expect(await screen.findByText("Your books couldn't be looked up.")).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findAllByRole("option")).not.toHaveLength(0);
+  });
+
+  it("drops a chosen book that no longer exists, and keeps the others", async () => {
+    const { user } = await open();
+    await mention(user, "Micro", "Microeconomics Summary");
+    act(() =>
+      useComposer
+        .getState()
+        .addMention(here(), { id: "00000000-0000-4000-8000-00000000dead", name: "Deleted Book" }),
+    );
+    const chosen = screen.getByRole("list", { name: "Books this question is about" });
+    await waitFor(() => expect(chosen).not.toHaveTextContent("Deleted Book"));
+    expect(chosen).toHaveTextContent("Microeconomics Summary");
+  });
+
+  it("keeps what was typed while the conversations were still loading", async () => {
+    controls.latencyMs = [200, 200];
+    const user = userEvent.setup();
+    renderPanel();
+    await user.type(field(), "Why is the");
+    // The most recent conversation has now been chosen.
+    await screen.findByText("How is the market price decided?");
+    expect(field()).toHaveValue("Why is the");
+    await user.type(field(), " sky blue?");
+    expect(field()).toHaveValue("Why is the sky blue?");
   });
 
   it("does not offer to send before the conversation has loaded", async () => {

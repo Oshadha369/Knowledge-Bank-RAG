@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
-import { AXE_TAGS, signedIn } from "./support";
+import type { Page } from "@playwright/test";
+import { AXE_TAGS, expect, signedIn, test } from "./support";
 
 const ECONOMICS_SHELF = "/shelves/00000000-0000-4000-8000-000000000011";
 

@@ -21,7 +21,7 @@ export function ShelfNav({ onNavigate }: { onNavigate?: () => void }) {
   const shelves = useShelves();
 
   return (
-    <nav aria-label="Your shelves" className="flex min-h-0 flex-1 flex-col gap-3">
+    <nav aria-label="Your shelves" className="flex min-h-60 flex-1 flex-col gap-3">
       <Link
         href="/library"
         onClick={onNavigate}

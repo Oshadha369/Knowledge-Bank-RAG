@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
-import { useMentionChoices } from "./chat-queries";
+import { useDeletedBooks, useMentionChoices } from "./chat-queries";
 import { EMPTY_DRAFT, MAX_MENTIONS, useComposer, type Mention } from "./composer-store";
 import { findMention } from "./mention";
 
@@ -53,6 +53,12 @@ export function Composer({
     field.current?.setSelectionRange(pendingCaret.current, pendingCaret.current);
     pendingCaret.current = null;
   });
+
+  // A book deleted since it was chosen cannot be asked about.
+  const deleted = useDeletedBooks(mentions.map((mention) => mention.id));
+  useEffect(() => {
+    for (const id of deleted) removeMention(chatKey, id);
+  }, [deleted, chatKey, removeMention]);
 
   // Opening the assistant puts the cursor where the question goes.
   useEffect(() => field.current?.focus(), []);
@@ -136,7 +142,7 @@ export function Composer({
 
   return (
     <form
-      className="grid gap-2 border-t border-border p-3"
+      className="grid gap-2 border-t border-border p-3 short:gap-1 short:p-2"
       onSubmit={(event) => {
         event.preventDefault();
         send();
@@ -172,7 +178,9 @@ export function Composer({
         </label>
       ) : null}
 
-      <Label htmlFor={fieldId}>Your question</Label>
+      <Label htmlFor={fieldId} className="short:sr-only">
+        Your question
+      </Label>
       <div className="relative">
         {picking ? (
           <div className="absolute inset-x-0 bottom-full z-10 mb-1 max-h-60 overflow-y-auto rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-lg">
@@ -224,7 +232,7 @@ export function Composer({
           value={draft}
           rows={2}
           maxLength={MAX_QUESTION}
-          className="max-h-40"
+          className="max-h-40 short:max-h-20 short:min-h-12"
           placeholder="Ask about your books. Type @ to choose one."
           aria-autocomplete="list"
           aria-controls={picking ? listId : undefined}
