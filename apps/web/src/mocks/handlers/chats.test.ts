@@ -193,14 +193,34 @@ describe("asking a question", () => {
 });
 
 describe("things that go wrong", () => {
-  it("ends with an error event, and saves no answer", async () => {
+  it.each([
+    ["ends with an error event", "[[error]]"],
+    ["drops before done", "[[disconnect]]"],
+  ])(
+    "keeps what was written when the answer %s, so it can be written again",
+    async (_n, marker) => {
+      const chat = await newChat();
+      const question = `What is osmosis? ${marker}`;
+      await ask(chat.id, question, [SEED.documents.cellBiology]).catch((error: unknown) => {
+        expect(error).toBeInstanceOf(StreamInterruptedError);
+      });
+      const saved = await unwrap(api.GET("/chats/{chat_id}/messages", chatPath(chat.id)));
+      expect(saved.items.map((m) => m.role)).toEqual(["user", "assistant"]);
+      const answer = saved.items[1];
+      expect(answer?.incomplete).toBe(true);
+      expect(answer?.content).not.toBe("");
+
+      const again = await regenerateAnswer(chat.id, answer?.id ?? "", options);
+      expect((await again.next()).value).toMatchObject({ type: "start" });
+      await again.return(undefined);
+    },
+  );
+
+  it("ends a failed answer with an error event and no done", async () => {
     const chat = await newChat();
     const events = await ask(chat.id, "What is osmosis? [[error]]", [SEED.documents.cellBiology]);
     expect(events.at(-1)).toMatchObject({ type: "error", data: { code: "provider_unavailable" } });
     expect(events.some((e) => e.type === "done")).toBe(false);
-    expect(events.filter((e) => e.type === "token").length).toBeGreaterThan(0);
-    const saved = await unwrap(api.GET("/chats/{chat_id}/messages", chatPath(chat.id)));
-    expect(saved.items.map((m) => m.role)).toEqual(["user"]);
   });
 
   it("lets the client notice a connection that drops before done", async () => {

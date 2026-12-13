@@ -264,6 +264,10 @@ stateDiagram-v2
 
 - The parser handles events split across network chunks, multi-byte characters and unknown event types. It is a pure function with its own tests.
 - A stream that ends without `done` counts as failed.
+- If generation fails or the connection is lost after `start`, the server saves what was written as incomplete (D-39).
+- A question refused before streaming (quota, rate limit) is not saved; the client puts it back in the box.
+- The answer being written is held outside the panel, so closing the panel or following a source does not lose it. It is dropped when the session ends.
+- Stop pressed before `start` is remembered and sent once the id is known, so the question is not asked twice. Pressed a second time, it closes the connection.
 - Stop calls the stop endpoint (or aborts the request); the server saves the partial answer as incomplete. After the stop endpoint, the stream ends with `done` and `incomplete: true`.
 - Regenerate replaces the last answer only, and streams a new one with a new `message_id`.
 - Batch token updates so long answers do not re-render on every token. Auto-scroll only if the reader is already at the bottom.
@@ -368,13 +372,14 @@ Target WCAG 2.1 AA (NFR-006).
 | D-34 | Uploads: each file is checked in the browser first (kind, empty, size, storage left counted across the batch); up to three are sent at a time; the server's checks still apply and its refusal is explained. A failed or cancelled upload deletes its half-made record. Upload state lives in a Zustand store outside the window, so closing it does not stop anything; reloading does, and the leftover book says its upload did not finish. A file type is judged by its ending (PDF, DOCX, XLSX, PPTX, TXT, MD) | Matches the contract's allow-list; keeps one bad file from blocking others (FR-020, FR-025). Resuming across a reload needs backend support and is not attempted |
 | D-35 | The viewer: page boxes placed by arithmetic and only nearby pages drawn; the reading state saved after 800 ms of rest and on leaving; a `?page=` link beats the remembered page; 100% is the PDF's own size; react-pdf without suspense so damaged files show a friendly message; the book fills the page, so the app frame drops its padding and width limit on `/documents/*` (FR-030, FR-031, FR-036, FR-037, FR-041; R06) | Smooth long documents and one place for every format. Details in section 4.1 |
 | D-36 | A selection across pages becomes one highlight per page (was P-03; recorded under the owner's earlier "go with your recommendations") | A highlight stores one page |
+| D-38 | Answers are Markdown (`react-markdown`), without raw HTML, links or images (was P-06; recorded under the owner's earlier "go with your recommendations") | Safe, readable lists and headings. An answer quotes the person's documents, so text in a document must not be able to make the page load or link to anything |
+| D-39 | A failed or cut-off answer is saved as incomplete (possibly empty), so it can always be written again | Without it there is no answer to regenerate after an error, and asking again would store the question twice |
 | D-37 | Marks: choices shown over the toolbar; a "My marks" panel beside or over the book; `/notes` for every note; details in section 4.2 (FR-032 to FR-035) | Never hides the text being marked, and every mark can be reached without the pointer |
 
 ## 14. Proposals awaiting approval
 
 | ID | Proposal | Why | Needed by |
 | --- | --- | --- | --- |
-| P-06 | Markdown answers, without raw HTML | Safe, readable lists and headings | FE-10 |
 | P-09 | Move the risk spike from Phase 0 to the first backend phase (BE-0) | D-01 forbids it earlier; the cost is later discovery of problems | BE-0 |
 
 ## 15. Open questions
