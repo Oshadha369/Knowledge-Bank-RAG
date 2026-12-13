@@ -137,6 +137,16 @@ export function selectChat(key: string): void {
   useAnswer.setState((state) => ({ selected: key, opened: state.opened + 1, announcement: "" }));
 }
 
+/**
+ * The conversation the panel starts with, once it is known which that is. Nothing was open before, so
+ * what has been typed meanwhile belongs to it, and the box is left as it is: rebuilding it would lose
+ * the cursor's place.
+ */
+export function openFirstChat(key: string): void {
+  useComposer.getState().move("", key);
+  useAnswer.setState({ selected: key });
+}
+
 /** A new conversation that was left with something typed, asked or gone wrong in it. */
 function unfinishedNewChat(): string | null {
   const { lives, problems } = useAnswer.getState();

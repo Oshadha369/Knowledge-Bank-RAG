@@ -69,10 +69,11 @@ export function BookCollection({
 
   return (
     <div className="flex flex-col gap-4">
+      <h2 className="sr-only">Books</h2>
       <ul
         className={cn(
           "gap-4",
-          layout === "grid" ? "grid sm:grid-cols-2 xl:grid-cols-3" : "flex flex-col",
+          layout === "grid" ? "grid @lg:grid-cols-2 @3xl:grid-cols-3" : "flex flex-col",
         )}
       >
         {documents.map((document) => (

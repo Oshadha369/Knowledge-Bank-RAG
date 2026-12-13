@@ -1,5 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
-import { signedIn } from "./support";
+import type { Page } from "@playwright/test";
+import { expect, signedIn, test } from "./support";
 
 // These tests talk to the mock API from inside the
 // page, exactly as the app will. They prove the service worker, IndexedDB and streaming work in a
@@ -44,7 +44,11 @@ test("changes survive a reload, and reset brings the samples back", async ({ pag
   const afterReload = await getJson<{ items: { name: string }[] }>(page, "/shelves");
   expect(afterReload.items.map((s) => s.name)).toContain("Chemistry");
 
-  await page.evaluate(() => window.__kbMock?.reset());
+  // Resetting reloads the page; reading before that has happened would fail or read the old data.
+  await Promise.all([
+    page.waitForEvent("load"),
+    page.evaluate(() => void window.__kbMock?.reset()),
+  ]);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   const afterReset = await getJson<{ items: { name: string }[] }>(page, "/shelves");
   expect(afterReset.items.map((s) => s.name)).not.toContain("Chemistry");

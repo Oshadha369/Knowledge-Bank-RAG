@@ -4,6 +4,7 @@ import {
   keepPreviousData,
   useInfiniteQuery,
   useMutation,
+  useQueries,
   useQuery,
   useQueryClient,
   type QueryClient,
@@ -100,6 +101,30 @@ export function useMentionChoices(q: string, enabled: boolean) {
       return page.items;
     },
     placeholderData: keepPreviousData,
+  });
+}
+
+/**
+ * Which of the chosen books have since been deleted. Asked under "documents", so any change to the
+ * books, wherever it is made, asks again.
+ */
+export function useDeletedBooks(ids: readonly string[]): string[] {
+  return useQueries({
+    queries: ids.map((id) => ({
+      queryKey: ["documents", "chosen", id] as const,
+      staleTime: 0,
+      retry: false,
+      queryFn: async () => {
+        try {
+          await unwrap(apiClient.GET("/documents/{id}", { params: { path: { id } } }));
+          return false;
+        } catch (error) {
+          if (error instanceof ApiError && error.status === 404) return true;
+          throw error;
+        }
+      },
+    })),
+    combine: (results) => ids.filter((_, index) => results[index]?.data === true),
   });
 }
 

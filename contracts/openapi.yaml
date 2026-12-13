@@ -1,11 +1,11 @@
 openapi: 3.1.0
 info:
   title: Knowledge Bank API
-  version: 0.1.0
+  version: 1.0.0
   description: |
     Contract for the Knowledge Bank web app. The frontend, the mock server (MSW) and the
-    future backend all use this file. It is a draft until the frontend is signed off (FE-13),
-    when it is frozen as 1.0.
+    future backend all use this file. Version 1.0.0 is frozen (FE-13): a change to it needs
+    the owner's approval and a new version number, together with the types, mock and tests.
 
     Conventions: snake_case JSON, UUID ids, ISO-8601 UTC timestamps, cursor pagination.
     A resource that belongs to another user is reported as 404.
