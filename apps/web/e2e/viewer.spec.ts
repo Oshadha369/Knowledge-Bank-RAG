@@ -121,8 +121,13 @@ test("page buttons, the page box and a ?page= link all move to the right page", 
   await page.goto(url + "?page=2");
   await expect(pageField(page)).toHaveValue("2");
   await expect(pageBox(page, 2).getByText("Supply and Demand")).toBeVisible();
+  // Nonsense opens the book where a plain link does: the remembered place. Which page that is
+  // depends on whether the earlier visits stayed long enough to be saved.
+  await page.goto(url);
+  await expect(page.locator("[data-page] canvas").first()).toBeVisible();
+  const remembered = await pageField(page).inputValue();
   await page.goto(url + "?page=abc");
-  await expect(pageField(page)).toHaveValue("1");
+  await expect(pageField(page)).toHaveValue(remembered);
 });
 
 test("zoom steps, fits to the width, and keeps your place", async ({ page }) => {
