@@ -54,15 +54,21 @@ async function select(page: Page, from: [number, string], to: [number, string] =
 /** A highlight lies on its line when their edges are within a few pixels. */
 async function expectOnLine(page: Page, n: number, text: string, color = "green") {
   await expect(async () => {
-    const line = await textLine(page, n, text).boundingBox();
+    // The text as a selection covers it, which is what a highlight is made from. Browsers disagree
+    // on how tall that is compared with the box around the line.
+    const line = await textLine(page, n, text).evaluate((node) => {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const { x, y, width, height } = range.getBoundingClientRect();
+      return { x, y, width, height };
+    });
     const boxes = await pageBox(page, n)
       .locator("[data-highlight].bg-highlight-" + color)
       .all();
-    expect(line).not.toBeNull();
     const gaps = await Promise.all(
       boxes.map(async (mark) => {
         const box = await mark.boundingBox();
-        if (!box || !line) return Infinity;
+        if (!box) return Infinity;
         return Math.max(
           Math.abs(box.x - line.x),
           Math.abs(box.y - line.y),
@@ -119,10 +125,13 @@ test("a highlight stays on its text at 50%, 100% and 200% zoom and after a resiz
   const zoomTo = async (label: string) => {
     const shown = zoomGroup(page).locator("[aria-live]");
     for (let i = 0; i < 8 && (await shown.innerText()) !== label; i++) {
-      const bigger = parseInt(await shown.innerText(), 10) < parseInt(label, 10);
+      const before = await shown.innerText();
+      const bigger = parseInt(before, 10) < parseInt(label, 10);
       await zoomGroup(page)
         .getByRole("button", { name: bigger ? "Larger" : "Smaller" })
         .click();
+      // The next step counts from the zoom on screen, so it has to have changed first.
+      await expect(shown).not.toHaveText(before);
     }
     await expect(shown).toHaveText(label);
   };

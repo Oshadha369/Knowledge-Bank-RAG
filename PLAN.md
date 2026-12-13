@@ -4,11 +4,11 @@ The master roadmap. Decisions (D-), proposals (P-) and questions (Q-) are in [DE
 
 ## 1. Current status
 
-**As of 13 December 2026:** FE-1 to FE-10 accepted. FE-11 implemented and validated, awaiting acceptance. Several conversations can be kept: listed, opened, renamed and deleted, each with its own history, typed question and answer in progress, so switching mid-answer loses nothing. There is no backend code. Nothing is committed by the agent.
+**As of 13 December 2026:** FE-1 to FE-11 accepted. FE-12 implemented and validated, awaiting acceptance: every screen was checked at five widths and the problems found were fixed, a first-use guide was added, and the browser tests now run in Chromium, Firefox and WebKit. A manual screen-reader pass has **not** been done. There is no backend code. Nothing is committed by the agent.
 
 **Decisions recorded 9 December 2026:** specifications approved as baseline (D-17); owner creates the Git/GitHub repository (D-18); CI in FE-1, no deployment without approval (D-19); license policy accepted (D-20).
 
-**Next:** the owner accepts FE-11, pushes, and authorizes FE-12. Nothing starts before that.
+**Next:** the owner accepts FE-12, pushes, and authorizes FE-13. Nothing starts before that.
 
 Found on the development machine:
 
@@ -93,10 +93,10 @@ Not installed: Storybook (not needed so far). A package arrives in the phase tha
 | FE-6 | Document management | Done |
 | FE-7 | Document upload | Done |
 | FE-8 | Document viewer | Done |
-| FE-9 | Highlights, notes and bookmarks | Awaiting acceptance |
-| FE-10 | RAG chat and streaming | Not started |
-| FE-11 | Chat history and conversations | Not started |
-| FE-12 | Responsive, accessibility and polish | Not started |
+| FE-9 | Highlights, notes and bookmarks | Done |
+| FE-10 | RAG chat and streaming | Done |
+| FE-11 | Chat history and conversations | Done |
+| FE-12 | Responsive, accessibility and polish | Awaiting acceptance |
 | FE-13 | Frontend validation and sign-off | Not started |
 | **Backend** | **Locked: needs explicit approval** | |
 | BE-0 | Risk spike | Locked |
@@ -268,7 +268,7 @@ One conversation at a time: the panel shows the most recent one, and a new one i
 | Deliverables | Conversation list and management |
 | Testing | e2e for each action, reload, switching during a stream, and long histories |
 | Acceptance | Conversations persist and never mix; switching mid-answer loses nothing |
-| Status | Awaiting acceptance (13 December 2026) |
+| Status | Done, accepted 13 December 2026 |
 
 No new packages. Follow-up questions are sent in their conversation; the mock imitates context by borrowing the earlier question's words, and real rewriting is backend work. Also fixed: delete confirmations (books, shelves, notes, since FE-5) showed the normal button color instead of the danger color.
 
@@ -282,7 +282,11 @@ No new packages. Follow-up questions are sent in their conversation; the mock im
 | Deliverables | Audit results and fixes; first-use guide |
 | Testing | axe on all screens; manual keyboard and screen-reader pass; 200% zoom; Chromium, Firefox and WebKit |
 | Acceptance | No serious accessibility issue; pages load in under 2 seconds in mock mode on a typical connection |
-| Status | Not started |
+| Status | Awaiting acceptance (13 December 2026) |
+
+No new packages; Playwright's Firefox and WebKit browsers were added to local and CI test runs. Fixed: at 320 px and at 200% zoom, dialogs overflowed sideways, the shelf menu piled its links on top of each other, and a book or the assistant had little room; shelf names were cut off beside the assistant; section headings skipped a level. Not done, and left for FE-13: a manual screen-reader pass, and checks on real Safari, Edge and phone hardware (the tests use automation builds).
+
+Audit findings left open: a book card's title link is 25 px tall (its Open button is full size); at 200% zoom the book tools still take four rows; on one first visit the library took 2.06 s on a simulated 10 Mbit/s connection (repeat visits 0.9 to 1.6 s); an answer can show formatting marks such as `**` while it is being written. Intermittent under load: one unit test (books that cannot be looked up) and one WebKit test (long history) each failed once and passed on repeat.
 
 ### FE-13: Frontend validation and sign-off
 

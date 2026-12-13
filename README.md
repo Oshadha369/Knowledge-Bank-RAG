@@ -43,7 +43,7 @@ Run from the repository root.
 | `pnpm generate:api-types` | Regenerate TypeScript types from the contract |
 | `pnpm format` / `pnpm format:check` | Prettier |
 
-First time running end-to-end tests: `pnpm --filter web exec playwright install chromium`.
+First time running end-to-end tests: `pnpm --filter web exec playwright install chromium firefox webkit`.
 
 ## Layout
 
