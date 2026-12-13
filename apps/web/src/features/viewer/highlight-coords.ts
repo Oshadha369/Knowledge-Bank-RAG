@@ -1,7 +1,7 @@
 /**
  * Highlight coordinates (risk R06). A highlight is stored as fractions of its page, so it is right at
- * every zoom. These functions turn what the browser reports for a selection into that stored form and
- * back. The highlight tools themselves arrive in FE-9.
+ * every zoom. This turns what the browser reports for a selection into that stored form; drawing it is
+ * then a matter of percentages.
  */
 
 /** A rectangle in screen pixels, as `getBoundingClientRect` or `Range.getClientRects` report it. */
@@ -89,15 +89,5 @@ export function toPageRects(selection: readonly Box[], page: Box): PageRect[] {
     y: round(rect.y),
     w: round(rect.w),
     h: round(rect.h),
-  }));
-}
-
-/** Where to draw stored rectangles on a page that is `width` by `height` pixels now. */
-export function toPixels(rects: readonly PageRect[], width: number, height: number): Box[] {
-  return rects.map((rect) => ({
-    left: rect.x * width,
-    top: rect.y * height,
-    width: rect.w * width,
-    height: rect.h * height,
   }));
 }

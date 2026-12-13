@@ -8,6 +8,8 @@ import {
   FileQuestion,
   Hourglass,
   MoveHorizontal,
+  NotebookPen,
+  X,
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
@@ -28,11 +30,25 @@ import { ErrorState } from "@/components/error-state";
 import { ListSkeleton } from "@/components/loading-state";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
+import { notify } from "@/components/notify";
+import {
+  AnnotationPanel,
+  BookmarkButton,
+  highlightAt,
+  HighlightLayer,
+  KeepDrafts,
+  SelectionBar,
+  useCreateHighlight,
+  useHighlights,
+  type PanelState,
+} from "@/features/annotations";
 import { useDocument, useDownloadDocument } from "@/features/documents";
 import { useShelves } from "@/features/shelves";
 import { ApiError } from "@/lib/api/client";
-import type { Document } from "@/lib/api/types";
+import type { Document, HighlightColor } from "@/lib/api/types";
 import type { JumpRequest } from "./pdf-pages";
+import type { PageSelection } from "./selection";
 import { saveReadingState, toZoomSetting, useReadingState, useViewUrl } from "./viewer-queries";
 import { formatZoom, parsePageParam, stepZoom, type ZoomSetting } from "./zoom";
 
@@ -43,6 +59,8 @@ const PdfPages = dynamic(() => import("./pdf-pages").then((module) => module.Pdf
 });
 
 const SAVE_DELAY_MS = 800;
+/** The side panel sits beside the pages only when this leaves them enough room. */
+const PANEL_BESIDE_FROM = 900;
 
 function BackLink({ document }: { document?: Document | undefined }) {
   const shelves = useShelves();
@@ -51,7 +69,13 @@ function BackLink({ document }: { document?: Document | undefined }) {
     <Button asChild variant="outline">
       <Link href={document ? `/shelves/${document.shelf_id}` : "/library"}>
         <ArrowLeft aria-hidden="true" />
-        {shelf ? `Back to ${shelf.name}` : document ? "Back to the shelf" : "Back to your library"}
+        {/* A phone has room for "Back" only; the rest is still read out. */}
+        <span>
+          Back{" "}
+          <span className="max-sm:sr-only">
+            {shelf ? `to ${shelf.name}` : document ? "to the shelf" : "to your library"}
+          </span>
+        </span>
       </Link>
     </Button>
   );
@@ -232,10 +256,82 @@ function Reader({
   const jump = asked && asked.link === fromLink ? asked.jump : fromLink;
   const total = pageCount || book.page_count || 1;
 
-  const goTo = (target: number) => {
+  const goTo = (target: number, at?: number) => {
     const clamped = Math.min(total, Math.max(1, Math.round(target)));
-    setAsked({ jump: { page: clamped }, link: fromLink });
+    setAsked({ jump: { page: clamped, at }, link: fromLink });
   };
+
+  // ---- Marks: highlights, bookmarks and notes ----
+  const highlights = useHighlights(book.id);
+  const createHighlight = useCreateHighlight(book.id);
+  const [selection, setSelection] = useState<PageSelection[]>([]);
+  const [marksOpen, setMarksOpen] = useState(false);
+  const marksButton = useRef<HTMLButtonElement>(null);
+  const [marks, setMarks] = useState<PanelState>({
+    tab: "highlights",
+    activeId: null,
+    editingId: null,
+  });
+  const [root, setRoot] = useState<HTMLDivElement | null>(null);
+  const [beside, setBeside] = useState(false);
+
+  useEffect(() => {
+    if (!root || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry) setBeside(entry.contentRect.width >= PANEL_BESIDE_FROM);
+    });
+    observer.observe(root);
+    return () => observer.disconnect();
+  }, [root]);
+
+  const onSelect = useCallback((next: PageSelection[]) => {
+    // Tabbing into the highlight choices must not make them disappear.
+    if (next.length === 0 && window.document.activeElement?.closest("[data-selection-bar]")) return;
+    setSelection(next);
+  }, []);
+
+  const clearSelection = () => {
+    window.getSelection()?.removeAllRanges();
+    setSelection([]);
+  };
+
+  const openHighlight = (id: string) => {
+    setMarks({ tab: "highlights", activeId: id, editingId: id });
+    setMarksOpen(true);
+  };
+
+  /** One highlight per page of the selection (P-03). A page that fails stays selected for retrying. */
+  const highlightSelection = async (color: HighlightColor, withNote: boolean) => {
+    let first: string | null = null;
+    try {
+      for (const part of selection) {
+        const created = await createHighlight.mutateAsync({
+          page: part.page,
+          rects: part.rects,
+          color,
+          ...(part.text ? { text_excerpt: part.text } : {}),
+        });
+        first ??= created.id;
+        setSelection((left) => left.filter((item) => item !== part));
+      }
+      clearSelection();
+      if (withNote && first) openHighlight(first);
+    } catch (error) {
+      notify.error(error);
+    }
+  };
+
+  const panel = (
+    <AnnotationPanel
+      documentId={book.id}
+      state={marks}
+      onChange={setMarks}
+      onGoTo={(target, at) => {
+        goTo(target, at);
+        if (!beside) setMarksOpen(false);
+      }}
+    />
+  );
 
   const submitPage = (event: FormEvent) => {
     event.preventDefault();
@@ -270,81 +366,171 @@ function Reader({
   useEffect(() => flush, [flush]);
 
   return (
-    <div className="flex h-full flex-col">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-background p-2 md:px-4">
-        <BackLink document={book} />
-        <h1
-          title={book.name}
-          className="min-w-0 flex-1 basis-40 truncate font-heading text-lg font-semibold"
-        >
-          {book.name}
-        </h1>
-
-        <div role="group" aria-label="Move between pages" className="flex items-center gap-2">
-          <Button variant="outline" disabled={page <= 1} onClick={() => goTo(page - 1)}>
-            <ChevronUp aria-hidden="true" /> Previous
-          </Button>
-          <form onSubmit={submitPage} className="flex items-center gap-2">
-            <label htmlFor="page-number" className="font-semibold">
-              Page
-            </label>
-            <Input
-              id="page-number"
-              inputMode="numeric"
-              autoComplete="off"
-              className="w-20 text-center"
-              value={typed ?? String(page)}
-              onChange={(event) => setTyped(event.target.value)}
-              onFocus={(event) => event.target.select()}
-              onBlur={() => setTyped(null)}
+    <KeepDrafts>
+      <div ref={setRoot} className="relative flex h-full flex-col">
+        {/* Over the tools rather than the pages, so it never hides the text being highlighted. */}
+        {selection.length > 0 ? (
+          <div className="pointer-events-none absolute inset-x-2 top-2 z-20 flex justify-center">
+            <SelectionBar
+              busy={createHighlight.isPending}
+              onHighlight={(color) => void highlightSelection(color, false)}
+              onAddNote={() => void highlightSelection("yellow", true)}
+              onCancel={clearSelection}
             />
-            <span>of {total}</span>
-          </form>
-          <Button variant="outline" disabled={page >= total} onClick={() => goTo(page + 1)}>
-            <ChevronDown aria-hidden="true" /> Next
-          </Button>
+          </div>
+        ) : null}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-background p-2 md:px-4 max-sm:[&_button]:px-2">
+          <BackLink document={book} />
+          <h1
+            title={book.name}
+            className="min-w-0 flex-1 basis-40 truncate font-heading text-lg font-semibold"
+          >
+            {book.name}
+          </h1>
+
+          <div
+            role="group"
+            aria-label="Move between pages"
+            className="flex flex-wrap items-center gap-1 sm:gap-2"
+          >
+            <Button variant="outline" disabled={page <= 1} onClick={() => goTo(page - 1)}>
+              <ChevronUp aria-hidden="true" /> Previous
+            </Button>
+            <form onSubmit={submitPage} className="flex items-center gap-2">
+              <label htmlFor="page-number" className="font-semibold max-sm:sr-only">
+                Page
+              </label>
+              <Input
+                id="page-number"
+                inputMode="numeric"
+                autoComplete="off"
+                className="w-16 text-center sm:w-20"
+                value={typed ?? String(page)}
+                onChange={(event) => setTyped(event.target.value)}
+                onFocus={(event) => event.target.select()}
+                onBlur={() => setTyped(null)}
+              />
+              <span className="whitespace-nowrap">of {total}</span>
+            </form>
+            <Button variant="outline" disabled={page >= total} onClick={() => goTo(page + 1)}>
+              <ChevronDown aria-hidden="true" /> Next
+            </Button>
+          </div>
+
+          <div
+            role="group"
+            aria-label="Size of the pages"
+            className="flex flex-wrap items-center gap-1 sm:gap-2"
+          >
+            <Button
+              variant="outline"
+              onClick={() => setZoomChoice({ mode: "custom", value: stepZoom(scale, -1) })}
+            >
+              <ZoomOut aria-hidden="true" /> Smaller
+            </Button>
+            <span aria-live="polite" className="text-center font-semibold sm:min-w-14">
+              {formatZoom(scale)}
+            </span>
+            <Button
+              variant="outline"
+              onClick={() => setZoomChoice({ mode: "custom", value: stepZoom(scale, 1) })}
+            >
+              <ZoomIn aria-hidden="true" /> Larger
+            </Button>
+            <Button
+              variant={zoom.mode === "fit_width" ? "secondary" : "outline"}
+              aria-pressed={zoom.mode === "fit_width"}
+              onClick={() => setZoomChoice({ mode: "fit_width", value: scale })}
+            >
+              <MoveHorizontal aria-hidden="true" />
+              <span>
+                Fit<span className="max-sm:sr-only"> width</span>
+              </span>
+            </Button>
+          </div>
+
+          <div role="group" aria-label="Your marks" className="flex items-center gap-2">
+            <BookmarkButton documentId={book.id} page={page} />
+            <Button
+              ref={marksButton}
+              variant={marksOpen ? "secondary" : "outline"}
+              aria-expanded={marksOpen}
+              onClick={() => setMarksOpen((open) => !open)}
+            >
+              <NotebookPen aria-hidden="true" /> My marks
+            </Button>
+          </div>
         </div>
 
-        <div role="group" aria-label="Size of the pages" className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            onClick={() => setZoomChoice({ mode: "custom", value: stepZoom(scale, -1) })}
-          >
-            <ZoomOut aria-hidden="true" /> Smaller
-          </Button>
-          <span aria-live="polite" className="min-w-14 text-center font-semibold">
-            {formatZoom(scale)}
-          </span>
-          <Button
-            variant="outline"
-            onClick={() => setZoomChoice({ mode: "custom", value: stepZoom(scale, 1) })}
-          >
-            <ZoomIn aria-hidden="true" /> Larger
-          </Button>
-          <Button
-            variant={zoom.mode === "fit_width" ? "secondary" : "outline"}
-            aria-pressed={zoom.mode === "fit_width"}
-            onClick={() => setZoomChoice({ mode: "fit_width", value: scale })}
-          >
-            <MoveHorizontal aria-hidden="true" /> Fit width
-          </Button>
+        <p role="status" className="sr-only">
+          {selection.length > 0 ? "Text selected. Highlight choices are above the pages." : ""}
+        </p>
+        <div className="flex min-h-0 flex-1">
+          <div className="relative min-w-0 flex-1">
+            <PdfPages
+              url={url}
+              title={book.name}
+              zoom={zoom}
+              startPage={startPage}
+              jump={jump}
+              onPageChange={setReported}
+              onScaleChange={setScale}
+              onLoaded={onLoaded}
+              onSettled={onSettled}
+              onError={onBroken}
+              onSelect={onSelect}
+              onPageClick={(clickedPage, x, y) => {
+                const hit = highlightAt(highlights.data ?? [], clickedPage, x, y);
+                if (hit) openHighlight(hit.id);
+              }}
+              renderOverlay={(shown) => (
+                <HighlightLayer
+                  highlights={(highlights.data ?? []).filter((item) => item.page === shown)}
+                  activeId={marksOpen ? marks.activeId : null}
+                />
+              )}
+            />
+          </div>
+          {marksOpen && beside ? (
+            <aside
+              aria-label="Marks in this book"
+              className="flex w-88 shrink-0 flex-col gap-3 border-l border-border p-3 pb-20"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-heading text-xl font-semibold">My marks</h2>
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    setMarksOpen(false);
+                    marksButton.current?.focus();
+                  }}
+                >
+                  <X aria-hidden="true" /> Close
+                </Button>
+              </div>
+              {panel}
+            </aside>
+          ) : null}
         </div>
+        {!beside ? (
+          <Sheet open={marksOpen} onOpenChange={setMarksOpen}>
+            <SheetContent
+              side="right"
+              className="w-full max-w-md gap-3 p-3"
+              onCloseAutoFocus={(event) => {
+                event.preventDefault();
+                marksButton.current?.focus();
+              }}
+            >
+              <SheetTitle className="font-heading text-xl font-semibold">My marks</SheetTitle>
+              <SheetDescription className="sr-only">
+                Highlights, bookmarks and notes in this book
+              </SheetDescription>
+              {panel}
+            </SheetContent>
+          </Sheet>
+        ) : null}
       </div>
-
-      <div className="min-h-0 flex-1">
-        <PdfPages
-          url={url}
-          title={book.name}
-          zoom={zoom}
-          startPage={startPage}
-          jump={jump}
-          onPageChange={setReported}
-          onScaleChange={setScale}
-          onLoaded={onLoaded}
-          onSettled={onSettled}
-          onError={onBroken}
-        />
-      </div>
-    </div>
+    </KeepDrafts>
   );
 }
