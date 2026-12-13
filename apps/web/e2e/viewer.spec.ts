@@ -260,6 +260,8 @@ test("selection rectangles stay the same fraction of the page at every zoom", as
         }));
     });
 
+  // The text of a page arrives bit by bit, and is redrawn once: wait for this line, not just any.
+  await expect.poll(async () => (await measure())?.length ?? 0).toBeGreaterThan(0);
   const first = await measure();
   expect(first?.length).toBeGreaterThan(0);
   for (const button of ["Larger", "Larger", "Smaller", "Smaller", "Smaller", "Smaller"]) {

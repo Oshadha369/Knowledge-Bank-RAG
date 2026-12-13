@@ -73,7 +73,8 @@ const finished = (count: number) =>
 
 async function mention(user: ReturnType<typeof userEvent.setup>, typed: string, name: string) {
   await user.type(field(), `@${typed}`);
-  await screen.findByRole("option", { name });
+  // Highlighted means the search for what was typed is back: only then does Enter choose.
+  await screen.findByRole("option", { name, selected: true });
   await user.keyboard("{Enter}");
 }
 
@@ -99,7 +100,8 @@ describe("asking", () => {
   it("moves through the list of books with the arrow keys and closes it with Escape", async () => {
     const { user } = await open();
     await user.type(field(), "@Cell");
-    const options = await screen.findAllByRole("option");
+    await screen.findByRole("option", { selected: true });
+    const options = screen.getAllByRole("option");
     expect(options.length).toBeGreaterThan(1);
     expect(options[0]).toHaveAttribute("aria-selected", "true");
     await user.keyboard("{ArrowDown}");
@@ -294,6 +296,21 @@ describe("problems found in review", () => {
     await finished(before + 1);
     await user.type(field(), "@");
     expect(await screen.findByRole("listbox")).toBeVisible();
+  });
+
+  it("highlights no book while the list is still from an earlier search", async () => {
+    const { user } = await open();
+    await user.type(field(), "@");
+    await screen.findByRole("option", { selected: true });
+    controls.latencyMs = [300, 300];
+    await user.type(field(), "Micro");
+    // The earlier books are still listed, but Enter would not choose one of them.
+    expect(screen.getAllByRole("option").length).toBeGreaterThan(0);
+    expect(screen.queryByRole("option", { selected: true })).not.toBeInTheDocument();
+    expect(field()).not.toHaveAttribute("aria-activedescendant");
+    expect(
+      await screen.findByRole("option", { name: "Microeconomics Summary", selected: true }),
+    ).toBeInTheDocument();
   });
 
   it("never chooses a book from an earlier search", async () => {

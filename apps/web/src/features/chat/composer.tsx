@@ -56,6 +56,9 @@ export function Composer({
     : [];
   const active = Math.min(highlighted, Math.max(0, choices.length - 1));
   const optionId = (index: number) => `${listId}-${index}`;
+  // Books still being looked up, or a list left from an earlier search. Nothing is highlighted then,
+  // and Enter neither chooses (it could be the wrong book) nor sends (about the whole library).
+  const looking = picking && (found.isPending || found.isPlaceholderData);
 
   const moveCursor = (position: number) => {
     setCursor(position);
@@ -93,9 +96,6 @@ export function Composer({
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.nativeEvent.isComposing) return;
-    // Books still being looked up, or a list left from an earlier search: sending now would ask
-    // about the whole library, and choosing could pick the wrong book.
-    const looking = picking && (found.isPending || found.isPlaceholderData);
     if (looking && event.key === "Enter" && !event.shiftKey) {
       event.preventDefault();
       return;
@@ -107,7 +107,7 @@ export function Composer({
         setHighlighted((active + step + choices.length) % choices.length);
         return;
       }
-      const book = found.isPlaceholderData ? undefined : choices[active];
+      const book = looking ? undefined : choices[active];
       if ((event.key === "Enter" || event.key === "Tab") && !event.shiftKey && book) {
         event.preventDefault();
         choose(book);
@@ -173,10 +173,12 @@ export function Composer({
                   key={book.id}
                   id={optionId(index)}
                   role="option"
-                  aria-selected={index === active}
+                  aria-selected={!looking && index === active}
                   className={cn(
                     "flex min-h-11 cursor-pointer items-center gap-2 rounded-sm px-3 py-2",
-                    index === active && "bg-accent font-semibold text-accent-foreground",
+                    !looking &&
+                      index === active &&
+                      "bg-accent font-semibold text-accent-foreground",
                   )}
                   // Keeps the cursor in the question.
                   onMouseDown={(event) => event.preventDefault()}
@@ -217,7 +219,7 @@ export function Composer({
           placeholder="Ask about your books. Type @ to choose one."
           aria-autocomplete="list"
           aria-controls={picking ? listId : undefined}
-          aria-activedescendant={choices.length > 0 ? optionId(active) : undefined}
+          aria-activedescendant={!looking && choices.length > 0 ? optionId(active) : undefined}
           // Tells the sheet around the assistant that Escape closes this list first.
           data-picker={picking ? "open" : undefined}
           onChange={(event) => {
