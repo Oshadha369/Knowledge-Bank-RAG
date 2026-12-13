@@ -1,6 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { useSession } from "@/lib/auth/session-store";
 import {
+  askQuestion,
   readChatEvents,
+  regenerateAnswer,
   StreamInterruptedError,
   StreamProtocolError,
   type ChatStreamEvent,
@@ -111,5 +114,46 @@ describe("readChatEvents", () => {
     await expect(
       collect(responseOf(START, 'event: done\ndata: {"message_id"')),
     ).rejects.toBeInstanceOf(StreamInterruptedError);
+  });
+});
+
+describe("the sign-in of a question", () => {
+  const session = { userId: "a", email: "a@example.com", displayName: null, token: "secret-token" };
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    useSession.getState().clear();
+  });
+
+  const stubFetch = (response: () => Response) => {
+    const fetch = vi.fn<typeof globalThis.fetch>(() => Promise.resolve(response()));
+    vi.stubGlobal("fetch", fetch);
+    return fetch;
+  };
+  const sentHeaders = (fetch: ReturnType<typeof stubFetch>) =>
+    new Headers(fetch.mock.calls[0]?.[1]?.headers);
+
+  it.each([
+    ["a new question", () => askQuestion(ID, { content: "Why?" }, { baseUrl: "http://api.test" })],
+    ["a new answer", () => regenerateAnswer(ID, ID, { baseUrl: "http://api.test" })],
+  ])("sends the token with %s, never in the address", async (_name, ask) => {
+    useSession.getState().setSession(session);
+    const fetch = stubFetch(() => responseOf(START, DONE));
+    await ask();
+    expect(sentHeaders(fetch).get("Authorization")).toBe("Bearer secret-token");
+    expect(fetch.mock.calls[0]?.[0]).not.toContain("secret-token");
+  });
+
+  it("ends the session when the server no longer accepts it", async () => {
+    useSession.getState().setSession(session);
+    stubFetch(() =>
+      Response.json(
+        { error: { code: "unauthorized", message: "Sign in again.", request_id: "r" } },
+        { status: 401 },
+      ),
+    );
+    await expect(
+      askQuestion(ID, { content: "Why?" }, { baseUrl: "http://api.test" }),
+    ).rejects.toMatchObject({ status: 401 });
+    expect(useSession.getState().status).toBe("expired");
   });
 });

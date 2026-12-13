@@ -19,6 +19,15 @@ describe("safeNextPath", () => {
       expect(safeNextPath(bad)).toBe("/library");
     }
   });
+  it("never leaves the site through characters the browser throws away", () => {
+    // A browser drops tabs and line breaks from an address, so "/<tab>/evil.example" means "//evil.example".
+    for (const bad of ["/\t/evil.example", "/\n/evil.example", "/\r/evil.example", "/\t\t//evil"]) {
+      expect(safeNextPath(bad)).toBe("/library");
+    }
+    // The same, as it arrives from a link: /sign-in?next=/%09/evil.example
+    const next = new URLSearchParams("next=/%09/evil.example").get("next");
+    expect(safeNextPath(next)).toBe("/library");
+  });
   it("does not loop back into the sign-in screens", () => {
     expect(safeNextPath("/sign-in?next=/library")).toBe("/library");
     expect(safeNextPath("/sign-up")).toBe("/library");

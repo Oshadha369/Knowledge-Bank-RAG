@@ -152,6 +152,14 @@ describe("library", () => {
 });
 
 describe("sidebar", () => {
+  it("does not scroll while it has no links for the keyboard to reach", async () => {
+    renderWithApp(<ShelfNav />);
+    const loading = screen.getByRole("status", { name: "Loading your shelves" });
+    expect(loading.parentElement).not.toHaveClass("overflow-y-auto");
+    const link = await screen.findByRole("link", { name: /Biology/ });
+    expect(link.closest("div")).toHaveClass("overflow-y-auto");
+  });
+
   it("marks the shelf you are on", async () => {
     pathname = `/shelves/${SEED.shelves.economics}`;
     renderWithApp(<ShelfNav />);

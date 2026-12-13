@@ -32,7 +32,13 @@ export function ShelfNav({ onNavigate }: { onNavigate?: () => void }) {
         All shelves
       </Link>
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      {/* Scrolls only once it holds links: a scrolling box with nothing to focus is a keyboard trap. */}
+      <div
+        className={cn(
+          "min-h-0 flex-1",
+          shelves.data?.length ? "overflow-y-auto" : "overflow-hidden",
+        )}
+      >
         {shelves.isPending ? <ListSkeleton rows={4} label="Loading your shelves" /> : null}
         {shelves.isError ? (
           <ErrorState

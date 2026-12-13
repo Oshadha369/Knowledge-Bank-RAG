@@ -49,6 +49,17 @@ export function toApiError(response: Response, body: unknown): ApiError {
   );
 }
 
+/** Adds the sign-in to a request. The token goes in a header, never in the address. */
+export function authorize(headers: Headers): void {
+  const token = getAccessToken();
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+}
+
+/** The server no longer accepts this session: sign out here, so every screen sends the person back. */
+export function checkSession(response: Response): void {
+  if (response.status === 401) useSession.getState().expire();
+}
+
 export function createApiClient(baseUrl: string) {
   // Look fetch up on every call so MSW can replace it after this client was created.
   const client = createClient<paths>({
@@ -57,13 +68,11 @@ export function createApiClient(baseUrl: string) {
   });
   client.use({
     onRequest({ request }) {
-      const token = getAccessToken();
-      if (token) request.headers.set("Authorization", `Bearer ${token}`);
+      authorize(request.headers);
       return request;
     },
     onResponse({ response }) {
-      // The server no longer accepts this session: sign out here, so every screen sends the person back.
-      if (response.status === 401) useSession.getState().expire();
+      checkSession(response);
       return response;
     },
   });

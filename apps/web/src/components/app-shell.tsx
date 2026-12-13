@@ -12,6 +12,7 @@ import {
   useChatUi,
 } from "@/features/chat";
 import { AccountLinks } from "@/features/account";
+import { NotesLink } from "@/features/annotations";
 import { BookSearchForm } from "@/features/documents";
 import { ShelfNav } from "@/features/shelves";
 import { Button } from "@/components/ui/button";
@@ -94,6 +95,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <SheetDescription className="sr-only">Choose a shelf</SheetDescription>
           <BookSearchForm onDone={() => setMenuOpen(false)} />
           <ShelfNav onNavigate={() => setMenuOpen(false)} />
+          <NotesLink onNavigate={() => setMenuOpen(false)} />
           <AccountLinks onNavigate={() => setMenuOpen(false)} />
         </SheetContent>
       </Sheet>
@@ -105,6 +107,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </Link>
           <BookSearchForm />
           <ShelfNav />
+          <NotesLink />
           <AccountLinks />
         </aside>
 

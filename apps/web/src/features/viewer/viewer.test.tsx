@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useEffect, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -196,5 +196,59 @@ describe("BookViewer reading", () => {
         timeout: 3000,
       },
     );
+  });
+});
+
+describe("BookViewer marks", () => {
+  const BOOK = SEED.documents.microeconomics;
+  const highlightsOfBook = async () =>
+    (await unwrap(apiClient.GET("/documents/{id}/highlights", { params: { path: { id: BOOK } } })))
+      .items;
+  const part = (page: number) => ({
+    page,
+    rects: [{ x: 0.1, y: 0.2, w: 0.3, h: 0.02 }],
+    text: `Text on page ${page}`,
+  });
+
+  it("offers colours for a selection and saves one highlight per page", async () => {
+    renderViewer(BOOK);
+    await pagesText();
+    const before = (await highlightsOfBook()).length;
+    act(() => lastProps?.onSelect([part(1), part(2)]));
+    expect(screen.getByRole("toolbar", { name: "Highlight the selected text" })).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Pink" }));
+    await waitFor(async () => expect(await highlightsOfBook()).toHaveLength(before + 2));
+    await waitFor(() => expect(screen.queryByRole("toolbar")).toBeNull());
+  });
+
+  it("adds a note by highlighting and opening the editor", async () => {
+    renderViewer(BOOK);
+    await pagesText();
+    act(() => lastProps?.onSelect([part(1)]));
+    await userEvent.click(screen.getByRole("button", { name: "Add a note" }));
+    expect(await screen.findByLabelText("Note on this highlight")).toBeVisible();
+  });
+
+  it("opens the highlight that was clicked on the page", async () => {
+    renderViewer(BOOK);
+    await pagesText();
+    const [first] = await highlightsOfBook();
+    const rect = first?.rects[0];
+    await waitFor(() => {
+      act(() =>
+        lastProps?.onPageClick(first?.page ?? 0, (rect?.x ?? 0) + 0.01, (rect?.y ?? 0) + 0.001),
+      );
+      expect(screen.getByLabelText("Note on this highlight")).toBeVisible();
+    });
+  });
+
+  it("keeps the selection when saving fails", async () => {
+    renderViewer(BOOK);
+    await pagesText();
+    act(() => lastProps?.onSelect([part(1)]));
+    failNext({ status: 500, code: "internal_error", path: "/highlights" });
+    await userEvent.click(screen.getByRole("button", { name: "Blue" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Blue" })).toBeEnabled());
+    expect(screen.getByRole("toolbar")).toBeVisible();
   });
 });

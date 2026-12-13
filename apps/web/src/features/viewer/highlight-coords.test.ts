@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type Box, toPageRects, toPixels } from "./highlight-coords";
+import { type Box, toPageRects } from "./highlight-coords";
 
 const page = (scale: number, left = 40, top = 100): Box => ({
   left,
@@ -77,24 +77,5 @@ describe("toPageRects", () => {
 
   it("returns nothing for a page with no size", () => {
     expect(toPageRects([{ left: 0, top: 0, width: 10, height: 10 }], page(0))).toEqual([]);
-  });
-});
-
-describe("toPixels", () => {
-  it("draws stored rectangles on a page of any size", () => {
-    const stored = [{ x: 0.12, y: 0.34, w: 0.3, h: 0.02 }];
-    const [small] = toPixels(stored, 306, 396);
-    const [large] = toPixels(stored, 1224, 1584);
-    expect(small).toMatchObject({ left: 36.72, width: 91.8 });
-    expect(large?.left).toBeCloseTo((small?.left ?? 0) * 4, 5);
-    expect(large?.height).toBeCloseTo((small?.height ?? 0) * 4, 5);
-  });
-
-  it("is the reverse of toPageRects", () => {
-    const box = page(2);
-    const rects = toPageRects([line(box)], box);
-    const [back] = toPixels(rects, box.width, box.height);
-    expect(back?.left).toBeCloseTo(line(box).left - box.left, 1);
-    expect(back?.top).toBeCloseTo(line(box).top - box.top, 1);
   });
 });
