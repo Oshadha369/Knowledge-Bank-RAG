@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient, unwrap } from "@/lib/api/client";
+import { fetchAll } from "@/lib/api/fetch-all";
 import type { Shelf, ShelfCreate, ShelfUpdate } from "@/lib/api/types";
 import { applyShelfUpdate, sortShelves } from "./shelf-list";
 
@@ -12,15 +13,9 @@ export const shelfKeys = {
 
 /** Every shelf, in sidebar order. A library has few shelves, so all pages are fetched together. */
 async function fetchAllShelves(): Promise<Shelf[]> {
-  const shelves: Shelf[] = [];
-  let cursor: string | undefined;
-  do {
-    const page = await unwrap(
-      apiClient.GET("/shelves", { params: { query: { limit: 100, cursor } } }),
-    );
-    shelves.push(...page.items);
-    cursor = page.next_cursor ?? undefined;
-  } while (cursor);
+  const shelves = await fetchAll((cursor) =>
+    unwrap(apiClient.GET("/shelves", { params: { query: { limit: 100, cursor } } })),
+  );
   return sortShelves(shelves);
 }
 

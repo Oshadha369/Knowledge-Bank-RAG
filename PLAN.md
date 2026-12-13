@@ -4,11 +4,11 @@ The master roadmap. Decisions (D-), proposals (P-) and questions (Q-) are in [DE
 
 ## 1. Current status
 
-**As of 9 December 2026:** FE-1 to FE-7 accepted. FE-8 implemented and validated, awaiting acceptance. A ready book opens in the same page, in a full-width reader with page buttons, a page box, zoom and fit to width. It remembers the page and zoom, opens at the page in a `?page=` link, shares the screen with the assistant, and draws only the pages near the screen, so a 300-page book stays quick. A damaged file shows a friendly message. The highlight approach for risk R06 is confirmed. There is no backend code. Nothing is committed by the agent.
+**As of 13 December 2026:** FE-1 to FE-8 accepted. FE-9 implemented and validated, awaiting acceptance. Selected text in a book can be highlighted in five colors, with a note; pages can be bookmarked; short notes can be written about a book or about the library, and all of them are listed at `/notes`. Highlights stay on their text at every zoom, after a resize and on turned pages, and everything marked survives a reload. There is no backend code. Nothing is committed by the agent.
 
 **Decisions recorded 9 December 2026:** specifications approved as baseline (D-17); owner creates the Git/GitHub repository (D-18); CI in FE-1, no deployment without approval (D-19); license policy accepted (D-20).
 
-**Next:** the owner accepts FE-8, pushes, and authorizes FE-9. Nothing starts before that.
+**Next:** the owner accepts FE-9, pushes, and authorizes FE-10. Nothing starts before that. Three faults found in earlier phases while reviewing FE-9 have been fixed; they are listed under FE-9.
 
 Found on the development machine:
 
@@ -86,8 +86,8 @@ Not installed yet: react-pdf, Storybook (not needed so far). Each arrives in the
 | FE-5 | Authentication and account | Done |
 | FE-6 | Document management | Done |
 | FE-7 | Document upload | Done |
-| FE-8 | Document viewer | Awaiting acceptance |
-| FE-9 | Highlights, notes and bookmarks | Not started |
+| FE-8 | Document viewer | Done |
+| FE-9 | Highlights, notes and bookmarks | Awaiting acceptance |
 | FE-10 | RAG chat and streaming | Not started |
 | FE-11 | Chat history and conversations | Not started |
 | FE-12 | Responsive, accessibility and polish | Not started |
@@ -230,7 +230,13 @@ The source plan has five frontend sprints (F1â€“F5) and six backend sprints (B1â
 | Deliverables | Annotation tools and panel; notes screen |
 | Testing | e2e create, edit, delete and reload; position checks at 50%, 100% and 200% zoom, after resize and on rotated pages |
 | Acceptance | Annotations survive reload and stay on their text at every tested zoom; all annotations are reachable by keyboard |
-| Status | Not started |
+| Status | Awaiting acceptance. Built: highlight choices for selected text (five named colors, or highlight with a note); highlights drawn on the page and opened by clicking them; a "My marks" panel with highlights, bookmarks and notes, beside the book or over it when there is no room; a bookmark button; `/notes` with a sidebar link. A selection over two pages makes one highlight on each. Highlights and bookmarks show at once and roll back if saving fails; half-typed notes survive the panel being redrawn. Also fixed from FE-8: the viewer's toolbar was cut off at phone width; and the sidebar shelf list could be a scrolling box with nothing to focus while loading. No new packages. Tests: component tests for the panel, notes, bookmarks and selection; Playwright for create, edit, delete and reload, 50/100/200% zoom, resize, pages turned 90/180/270 degrees, two-page selections, bookmarks, notes, keyboard, axe, 44 px targets and a phone. Screenshots checked at 1440, 820 and 390 px |
+
+**Found in earlier phases by the FE-9 review, fixed at the owner's request (2026-12-13), each with a test that failed before the fix:**
+
+- `safeNextPath` (FE-5) now refuses control characters. A tab or newline after the first slash let a crafted `?next=` send a person to another website after signing in.
+- The upload list (FE-7) is cleared, and running uploads are stopped, when the session ends or passes to someone else.
+- `askQuestion` and `regenerateAnswer` (FE-2) now send the sign-in token, and a 401 ends the session.
 
 ### FE-10: RAG chat and streaming
 

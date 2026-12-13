@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   fractionInPage,
+  jumpTop,
   layoutPages,
   offsetOf,
   pageAtOffset,
@@ -86,5 +87,19 @@ describe("visibleRange", () => {
   it("includes every page when zoomed far out", () => {
     const small = layoutPages(5, none, LETTER, 0.25);
     expect(visibleRange(small, 0, 2000, 500)).toEqual({ first: 1, last: 5 });
+  });
+});
+
+describe("jumpTop", () => {
+  const layout = layoutPages(3, none, LETTER, 1);
+
+  it("stays on the page for a spot near its top", () => {
+    const top = jumpTop(layout, 2, 0.1, 600, 8);
+    expect(top).toBe(offsetOf(layout, 2) - 8);
+    expect(pageAtOffset(layout, top + 24)).toBe(2);
+  });
+
+  it("puts a spot further down a third of the way down the screen", () => {
+    expect(jumpTop(layout, 2, 0.8, 600, 8)).toBe(offsetOf(layout, 2, 0.8) - 200);
   });
 });

@@ -92,3 +92,19 @@ export function visibleRange(
   if ((layout.tops[last - 1] ?? 0) > bottom) last -= 1;
   return { first, last: Math.max(first - 1, last) };
 }
+
+/**
+ * Where to scroll so that a page shows: its top with `margin` above it, or, for a spot `at` further
+ * down, that spot a third of the way down the screen. It never goes above the page's top, or the page
+ * before would count as the current one.
+ */
+export function jumpTop(
+  layout: PageLayout,
+  page: number,
+  at: number,
+  viewportHeight: number,
+  margin: number,
+): number {
+  const top = offsetOf(layout, page) - margin;
+  return Math.max(top, offsetOf(layout, page, at) - viewportHeight / 3);
+}
