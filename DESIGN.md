@@ -380,6 +380,7 @@ Target WCAG 2.1 AA (NFR-006).
 | D-37 | Marks: choices shown over the toolbar; a "My marks" panel beside or over the book; `/notes` for every note; details in section 4.2 (FR-032 to FR-035) | Never hides the text being marked, and every mark can be reached without the pointer |
 | D-41 | First-use guide: a three-step checklist on the library screen (shelf, book, question), ticked from the library's own data. It goes for good once all three are done or it is hidden, remembered per person on the device | NFR-005; no overlay or tour to get past, and nothing shown to someone who already knows the app |
 | D-42 | Browser tests run in Chromium, Firefox and WebKit. Firefox leaves the getting-started guide out of one accessibility scan, which crashes it (cause unknown). WebKit tests use a saved temporary profile, because Playwright's throwaway one cannot store files; Firefox and WebKit get longer time limits | NFR-010 |
+| D-43 | The API contract is frozen at 1.0.0 (FE-13). A change needs the owner's approval and a new version, with types, mock and tests changed together | The backend is built to it |
 
 ## 14. Proposals awaiting approval
 

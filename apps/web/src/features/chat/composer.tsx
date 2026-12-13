@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
-import { useMentionChoices } from "./chat-queries";
+import { useDeletedBooks, useMentionChoices } from "./chat-queries";
 import { EMPTY_DRAFT, MAX_MENTIONS, useComposer, type Mention } from "./composer-store";
 import { findMention } from "./mention";
 
@@ -53,6 +53,12 @@ export function Composer({
     field.current?.setSelectionRange(pendingCaret.current, pendingCaret.current);
     pendingCaret.current = null;
   });
+
+  // A book deleted since it was chosen cannot be asked about.
+  const deleted = useDeletedBooks(mentions.map((mention) => mention.id));
+  useEffect(() => {
+    for (const id of deleted) removeMention(chatKey, id);
+  }, [deleted, chatKey, removeMention]);
 
   // Opening the assistant puts the cursor where the question goes.
   useEffect(() => field.current?.focus(), []);

@@ -4,11 +4,11 @@ The master roadmap. Decisions (D-), proposals (P-) and questions (Q-) are in [DE
 
 ## 1. Current status
 
-**As of 13 December 2026:** FE-1 to FE-11 accepted. FE-12 implemented and validated, awaiting acceptance: every screen was checked at five widths and the problems found were fixed, a first-use guide was added, and the browser tests now run in Chromium, Firefox and WebKit. A manual screen-reader pass has **not** been done. There is no backend code. Nothing is committed by the agent.
+**As of 13 December 2026:** FE-1 to FE-12 accepted. FE-13 prepared and awaiting the owner: the requirement checklist and test report are in [FRONTEND-ACCEPTANCE.md](FRONTEND-ACCEPTANCE.md), three defects it turned up are fixed, and the API contract is frozen at 1.0.0. The usability test, a screen-reader pass, checks on real devices and the sign-off are still to be done. There is no backend code. Nothing is committed by the agent.
 
 **Decisions recorded 9 December 2026:** specifications approved as baseline (D-17); owner creates the Git/GitHub repository (D-18); CI in FE-1, no deployment without approval (D-19); license policy accepted (D-20).
 
-**Next:** the owner accepts FE-12, pushes, and authorizes FE-13. Nothing starts before that.
+**Next:** the owner runs the checks in FRONTEND-ACCEPTANCE.md section 3 and signs off FE-13. Sign-off does not approve the backend.
 
 Found on the development machine:
 
@@ -96,8 +96,8 @@ Not installed: Storybook (not needed so far). A package arrives in the phase tha
 | FE-9 | Highlights, notes and bookmarks | Done |
 | FE-10 | RAG chat and streaming | Done |
 | FE-11 | Chat history and conversations | Done |
-| FE-12 | Responsive, accessibility and polish | Awaiting acceptance |
-| FE-13 | Frontend validation and sign-off | Not started |
+| FE-12 | Responsive, accessibility and polish | Done |
+| FE-13 | Frontend validation and sign-off | Awaiting acceptance |
 | **Backend** | **Locked: needs explicit approval** | |
 | BE-0 | Risk spike | Locked |
 | BE-1 | Backend foundation | Locked |
@@ -282,7 +282,7 @@ No new packages. Follow-up questions are sent in their conversation; the mock im
 | Deliverables | Audit results and fixes; first-use guide |
 | Testing | axe on all screens; manual keyboard and screen-reader pass; 200% zoom; Chromium, Firefox and WebKit |
 | Acceptance | No serious accessibility issue; pages load in under 2 seconds in mock mode on a typical connection |
-| Status | Awaiting acceptance (13 December 2026) |
+| Status | Done, accepted 13 December 2026 |
 
 No new packages; Playwright's Firefox and WebKit browsers were added to local and CI test runs. Fixed: at 320 px and at 200% zoom, dialogs overflowed sideways, the shelf menu piled its links on top of each other, and a book or the assistant had little room; shelf names were cut off beside the assistant; section headings skipped a level. Not done, and left for FE-13: a manual screen-reader pass, and checks on real Safari, Edge and phone hardware (the tests use automation builds).
 
@@ -298,7 +298,7 @@ Audit findings left open: a book card's title link is 25 px tall (its Open butto
 | Deliverables | Requirement checklist; test report; contract v1.0; final prototype |
 | Testing | Full suite, plus a scripted manual run of the SRS acceptance criteria that apply to the UI |
 | Acceptance | All Must UI requirements demonstrated; no Critical or Major defects; **owner signs off** |
-| Status | Not started |
+| Status | Awaiting the owner's usability test and sign-off (13 December 2026) |
 
 > **Gate.** Sign-off on FE-13 does not authorize the backend. The owner must approve backend development separately.
 

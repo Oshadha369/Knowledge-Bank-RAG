@@ -14,7 +14,7 @@ import {
   isNewChat,
   newChatKey,
   regenerate,
-  selectChat,
+  openFirstChat,
   startNewChat,
   stop,
   useAnswer,
@@ -49,7 +49,7 @@ export function ChatPanel({
 
   // The most recent conversation opens first. Once chosen it stays, however the order then changes.
   useEffect(() => {
-    if (selected === null && chats.data) selectChat(mostRecent ?? newChatKey());
+    if (selected === null && chats.data) openFirstChat(mostRecent ?? newChatKey());
   }, [selected, chats.data, mostRecent]);
 
   // A conversation past the first page still needs its name: read on until it is found.
