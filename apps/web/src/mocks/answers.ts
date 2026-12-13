@@ -39,6 +39,15 @@ const MIN_WORD = 4;
 /** Marker phrases that make the mock misbehave on purpose. They are removed before matching. */
 export const SCENARIO_MARKER = /\[\[(\w+)\]\]/g;
 
+// Words that only make sense after an earlier question.
+const FOLLOW_UP =
+  /^\s*(and\b|also\b|why\b|what about\b|how about\b|tell me more|more\b|go on\b|explain (it|that|more))/i;
+
+/** The real server rewrites a follow-up using the conversation; the mock borrows the earlier words. */
+export function withContext(question: string, previous: string | undefined): string {
+  return previous && FOLLOW_UP.test(question) ? `${previous} ${question}` : question;
+}
+
 export function stripMarkers(text: string): string {
   return text.replace(SCENARIO_MARKER, " ");
 }

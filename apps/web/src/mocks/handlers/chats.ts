@@ -1,5 +1,5 @@
 import { HttpResponse } from "msw";
-import { planAnswer, SCENARIO_MARKER, type ScopedDoc } from "../answers";
+import { planAnswer, SCENARIO_MARKER, withContext, type ScopedDoc } from "../answers";
 import {
   DAILY_QUESTION_LIMIT,
   findChat,
@@ -128,6 +128,9 @@ export const chatHandlers = [
     if (settleDocuments(db)) await commit();
     const scope = scopeOf(db, mentioned, shelfId);
     countQuestion(db, scenarios);
+    const previous = db.messages
+      .filter((message) => message.chat_id === chat.id && message.role === "user")
+      .at(-1)?.content;
 
     const timestamp = now();
     const userMessageId = crypto.randomUUID();
@@ -152,7 +155,7 @@ export const chatHandlers = [
       messageId: crypto.randomUUID(),
       userMessageId,
       plan: planAnswer({
-        question: content,
+        question: withContext(content, previous),
         ...scope,
         variant: 0,
         forceNotFound: scenarios.has("notfound"),
@@ -204,7 +207,13 @@ export const chatHandlers = [
       messageId: crypto.randomUUID(),
       userMessageId: asked.id,
       plan: planAnswer({
-        question: asked.content,
+        question: withContext(
+          asked.content,
+          messages
+            .slice(0, -2)
+            .filter((message) => message.role === "user")
+            .at(-1)?.content,
+        ),
         ...scope,
         variant: 1 + (last.content.length % 2),
         forceNotFound: scenarios.has("notfound"),

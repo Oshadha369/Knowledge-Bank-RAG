@@ -460,8 +460,9 @@ export interface paths {
          *     **Scope.** If `mentioned_document_ids` is not empty, only those documents are searched.
          *     Otherwise the whole library is searched, or only `shelf_id` if given.
          *
-         *     If the client closes the connection, the server stops and saves the partial answer
-         *     with `incomplete: true`.
+         *     If the client closes the connection, or generation fails after `start`, the server saves
+         *     what was written (possibly nothing) with `incomplete: true`, so that the answer can
+         *     always be regenerated.
          */
         post: operations["askQuestion"];
         delete?: never;

@@ -4,11 +4,11 @@ The master roadmap. Decisions (D-), proposals (P-) and questions (Q-) are in [DE
 
 ## 1. Current status
 
-**As of 13 December 2026:** FE-1 to FE-8 accepted. FE-9 implemented and validated, awaiting acceptance. Selected text in a book can be highlighted in five colors, with a note; pages can be bookmarked; short notes can be written about a book or about the library, and all of them are listed at `/notes`. Highlights stay on their text at every zoom, after a resize and on turned pages, and everything marked survives a reload. There is no backend code. Nothing is committed by the agent.
+**As of 13 December 2026:** FE-1 to FE-10 accepted. FE-11 implemented and validated, awaiting acceptance. Several conversations can be kept: listed, opened, renamed and deleted, each with its own history, typed question and answer in progress, so switching mid-answer loses nothing. There is no backend code. Nothing is committed by the agent.
 
 **Decisions recorded 9 December 2026:** specifications approved as baseline (D-17); owner creates the Git/GitHub repository (D-18); CI in FE-1, no deployment without approval (D-19); license policy accepted (D-20).
 
-**Next:** the owner accepts FE-9, pushes, and authorizes FE-10. Nothing starts before that. Three faults found in earlier phases while reviewing FE-9 have been fixed; they are listed under FE-9.
+**Next:** the owner accepts FE-11, pushes, and authorizes FE-12. Nothing starts before that.
 
 Found on the development machine:
 
@@ -71,7 +71,13 @@ Installed in FE-4:
 | react-hook-form, @hookform/resolvers | Shelf form with Zod validation (MIT) |
 | react-resizable-panels (via shadcn/ui `resizable`) | The draggable, keyboard-operable divider (MIT) |
 
-Not installed yet: react-pdf, Storybook (not needed so far). Each arrives in the phase that needs it.
+Installed in FE-10:
+
+| Package | Purpose |
+| --- | --- |
+| react-markdown 10.1.0 | Shows answers written in Markdown, without raw HTML (MIT) |
+
+Not installed: Storybook (not needed so far). A package arrives in the phase that needs it.
 
 ### Phase overview
 
@@ -206,7 +212,7 @@ The source plan has five frontend sprints (F1â€“F5) and six backend sprints (B1â
 | Deliverables | Upload dialog and progress display |
 | Testing | Validation tests; e2e for success, wrong type, too large, over quota, failed upload and reload during processing |
 | Acceptance | One bad file does not stop the others; each rejection says why; status is right after reload; uploaded PDFs can be opened later in FE-8 |
-| Status | Awaiting acceptance. Built: add-books window (drag and drop, picker, many files); checks for kind, empty, size and storage before sending; up to three uploads at a time with progress, cancel, remove and try again; refusals from the server explained and leave no half-made book; uploads carry on when the window closes; an unfinished upload left by a reload is labelled and can be deleted. No new packages. Fixed: the shared Progress bar did not report its value to screen readers. Tests: file checks, the uploader against the mock (one bad file, retry, cancel, storage across a batch), the XHR wrapper, the window, Playwright for success, wrong type, empty, too big, server refusal, interrupted upload, reload while being read, phone, axe and 44 px targets |
+| Status | Done. Built: add-books window (drag and drop, picker, many files); checks for kind, empty, size and storage before sending; up to three uploads at a time with progress, cancel, remove and try again; refusals from the server explained and leave no half-made book; uploads carry on when the window closes; an unfinished upload left by a reload is labelled and can be deleted. No new packages. Fixed: the shared Progress bar did not report its value to screen readers. Tests: file checks, the uploader against the mock (one bad file, retry, cancel, storage across a batch), the XHR wrapper, the window, Playwright for success, wrong type, empty, too big, server refusal, interrupted upload, reload while being read, phone, axe and 44 px targets |
 
 ### FE-8: Document viewer
 
@@ -218,7 +224,7 @@ The source plan has five frontend sprints (F1â€“F5) and six backend sprints (B1â
 | Deliverables | Viewer screen; confirmed highlight approach |
 | Testing | Coordinate unit tests; e2e for navigation, zoom, position and `?page=` links; a document of 300 or more pages |
 | Acceptance | Opens in the same page; text is selectable; long documents scroll smoothly; corrupt files show a friendly error |
-| Status | Awaiting acceptance. Built: the book opens at `/documents/{id}` inside the app frame; page buttons, a page box, zoom steps and fit to width; the last page and zoom are remembered; a `?page=` link wins over the remembered page and a number past the end opens the last page; selectable text; only pages near the screen are drawn; the assistant opens beside the book and the pages refit; messages for a book still being read, failed, missing, unreachable and damaged. Books on a shelf now have an Open button and a name link. Highlight prototype: the coordinate maths and a browser check that a selection keeps the same fractions at every zoom. New packages: react-pdf 11.1.0 (MIT) and pdfjs-dist 6.5.438 (Apache-2.0). Tests: layout, zoom and coordinate unit tests; component tests for each state and the saving of the place; Playwright for opening, selecting text, navigation, `?page=`, zoom, remembered place, a 320-page book, a damaged file, a missing book, the assistant beside the book, coordinates at six zoom levels, keyboard, axe, 44 px targets and a phone |
+| Status | Done. Built: the book opens at `/documents/{id}` inside the app frame; page buttons, a page box, zoom steps and fit to width; the last page and zoom are remembered; a `?page=` link wins over the remembered page and a number past the end opens the last page; selectable text; only pages near the screen are drawn; the assistant opens beside the book and the pages refit; messages for a book still being read, failed, missing, unreachable and damaged. Books on a shelf now have an Open button and a name link. Highlight prototype: the coordinate maths and a browser check that a selection keeps the same fractions at every zoom. New packages: react-pdf 11.1.0 (MIT) and pdfjs-dist 6.5.438 (Apache-2.0). Tests: layout, zoom and coordinate unit tests; component tests for each state and the saving of the place; Playwright for opening, selecting text, navigation, `?page=`, zoom, remembered place, a 320-page book, a damaged file, a missing book, the assistant beside the book, coordinates at six zoom levels, keyboard, axe, 44 px targets and a phone |
 
 ### FE-9: Highlights, notes and bookmarks
 
@@ -230,7 +236,7 @@ The source plan has five frontend sprints (F1â€“F5) and six backend sprints (B1â
 | Deliverables | Annotation tools and panel; notes screen |
 | Testing | e2e create, edit, delete and reload; position checks at 50%, 100% and 200% zoom, after resize and on rotated pages |
 | Acceptance | Annotations survive reload and stay on their text at every tested zoom; all annotations are reachable by keyboard |
-| Status | Awaiting acceptance. Built: highlight choices for selected text (five named colors, or highlight with a note); highlights drawn on the page and opened by clicking them; a "My marks" panel with highlights, bookmarks and notes, beside the book or over it when there is no room; a bookmark button; `/notes` with a sidebar link. A selection over two pages makes one highlight on each. Highlights and bookmarks show at once and roll back if saving fails; half-typed notes survive the panel being redrawn. Also fixed from FE-8: the viewer's toolbar was cut off at phone width; and the sidebar shelf list could be a scrolling box with nothing to focus while loading. No new packages. Tests: component tests for the panel, notes, bookmarks and selection; Playwright for create, edit, delete and reload, 50/100/200% zoom, resize, pages turned 90/180/270 degrees, two-page selections, bookmarks, notes, keyboard, axe, 44 px targets and a phone. Screenshots checked at 1440, 820 and 390 px |
+| Status | Done, accepted 13 December 2026 |
 
 **Found in earlier phases by the FE-9 review, fixed at the owner's request (2026-12-13), each with a test that failed before the fix:**
 
@@ -248,7 +254,9 @@ The source plan has five frontend sprints (F1â€“F5) and six backend sprints (B1â
 | Deliverables | Working single-conversation chat |
 | Testing | Stream-state tests; e2e for mentions, citations, stop, error and retry; lost connection |
 | Acceptance | Asking about two books cites only those two; a citation opens the right page beside the chat; stopping keeps partial text; mention picker works by keyboard |
-| Status | Not started |
+| Status | Done, accepted 13 December 2026 |
+
+One conversation at a time: the panel shows the most recent one, and a new one is made with the first question. Listing and switching are FE-11. New dependency: `react-markdown` 10.1.0 (MIT).
 
 ### FE-11: Chat history and conversations
 
@@ -260,7 +268,9 @@ The source plan has five frontend sprints (F1â€“F5) and six backend sprints (B1â
 | Deliverables | Conversation list and management |
 | Testing | e2e for each action, reload, switching during a stream, and long histories |
 | Acceptance | Conversations persist and never mix; switching mid-answer loses nothing |
-| Status | Not started |
+| Status | Awaiting acceptance (13 December 2026) |
+
+No new packages. Follow-up questions are sent in their conversation; the mock imitates context by borrowing the earlier question's words, and real rewriting is backend work. Also fixed: delete confirmations (books, shelves, notes, since FE-5) showed the normal button color instead of the danger color.
 
 ### FE-12: Responsive, accessibility and polish
 

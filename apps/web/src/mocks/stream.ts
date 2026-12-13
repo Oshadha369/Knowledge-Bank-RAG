@@ -30,7 +30,7 @@ export interface StreamArgs {
 
 /**
  * Streams a planned answer as Server-Sent Events: start, token and citation events, then done.
- * Saves the assistant message when it finishes or is stopped.
+ * Saves the assistant message however it ends.
  */
 export function startAnswerStream(args: StreamArgs): Response {
   const { chatId, messageId, userMessageId, plan, scenarios, tokensIn } = args;
@@ -87,16 +87,8 @@ export function startAnswerStream(args: StreamArgs): Response {
           }
         }
 
-        if (outcome === "error") {
-          send("error", {
-            code: "provider_unavailable",
-            message: "Something went wrong while writing the answer. Please try again.",
-          });
-          return close();
-        }
-        if (outcome === "dropped") return close(); // No `done`: the client must notice.
-
-        const incomplete = state.stopped || state.cancelled;
+        // What was written is kept, whole or not, so that it can be shown and written again.
+        const incomplete = outcome !== "finished" || state.stopped || state.cancelled;
         const db = await getDb();
         const chat = db.chats.find((candidate) => candidate.id === chatId);
         if (chat) {
@@ -114,6 +106,16 @@ export function startAnswerStream(args: StreamArgs): Response {
           chat.updated_at = timestamp;
           await commit();
         }
+
+        if (outcome === "error") {
+          send("error", {
+            code: "provider_unavailable",
+            message: "Something went wrong while writing the answer. Please try again.",
+          });
+          return close();
+        }
+        if (outcome === "dropped") return close(); // No `done`: the client must notice.
+
         send("done", {
           message_id: messageId,
           tokens_in: tokensIn,

@@ -86,6 +86,23 @@ describe("StatusBadge", () => {
 });
 
 describe("ConfirmDialog", () => {
+  it("shows a destructive choice in the danger style only", async () => {
+    render(
+      <ConfirmDialog
+        open
+        onOpenChange={() => {}}
+        title="Delete this shelf?"
+        description="This can't be undone."
+        confirmLabel="Delete shelf"
+        destructive
+        onConfirm={() => {}}
+      />,
+    );
+    const confirm = await screen.findByRole("button", { name: "Delete shelf" });
+    expect(confirm).toHaveClass("bg-destructive");
+    expect(confirm).not.toHaveClass("bg-primary");
+  });
+
   function Harness({ onConfirm }: { onConfirm: () => void }) {
     const [open, setOpen] = useState(false);
     return (

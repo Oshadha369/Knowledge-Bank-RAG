@@ -48,6 +48,7 @@ import { useShelves } from "@/features/shelves";
 import { ApiError } from "@/lib/api/client";
 import type { Document, HighlightColor } from "@/lib/api/types";
 import type { JumpRequest } from "./pdf-pages";
+import { usePageRequests } from "@/lib/page-requests";
 import type { PageSelection } from "./selection";
 import { saveReadingState, toZoomSetting, useReadingState, useViewUrl } from "./viewer-queries";
 import { formatZoom, parsePageParam, stepZoom, type ZoomSetting } from "./zoom";
@@ -237,9 +238,12 @@ function Reader({
   const params = useSearchParams();
   const [pageCount, setPageCount] = useState(book.page_count ?? 0);
   const linkedPage = parsePageParam(params.get("page"), pageCount || book.page_count || 1);
+  // Goes up when the same link is chosen again, such as a source selected a second time.
+  const askedAgain = usePageRequests((state) => (state.documentId === book.id ? state.count : 0));
   const fromLink = useMemo<JumpRequest | null>(
     () => (linkedPage === null ? null : { page: linkedPage }),
-    [linkedPage],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a new object is what scrolls again.
+    [linkedPage, askedAgain],
   );
   const startPage = linkedPage ?? Math.max(1, saved?.page ?? 1);
 
