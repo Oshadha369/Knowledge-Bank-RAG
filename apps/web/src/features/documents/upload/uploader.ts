@@ -1,5 +1,6 @@
 import { ApiError, apiClient, unwrap } from "@/lib/api/client";
 import { friendlyMessage } from "@/lib/api/error-messages";
+import { useSession } from "@/lib/auth/session-store";
 import { checkFile, type UploadLimits } from "./validate-file";
 import { useUploads, type UploadItem } from "./upload-store";
 import { UploadInterruptedError, putFile } from "./xhr-upload";
@@ -42,6 +43,8 @@ async function forgetRecord(documentId: string | null): Promise<void> {
 
 async function run(id: string, job: Job): Promise<void> {
   let documentId: string | null = null;
+  // Checked after every wait: a cancelled file, or one whose owner has signed out, goes no further.
+  const stopIfAborted = () => job.controller.signal.throwIfAborted();
   try {
     say(id, { status: "uploading", progress: 0, message: null });
     const item = useUploads.getState().items.find((candidate) => candidate.id === id);
@@ -57,6 +60,7 @@ async function run(id: string, job: Job): Promise<void> {
       }),
     );
     documentId = ticket.document.id;
+    stopIfAborted();
     say(id, { documentId });
     job.onChange();
 
@@ -67,13 +71,17 @@ async function run(id: string, job: Job): Promise<void> {
       signal: job.controller.signal,
       onProgress: (progress) => say(id, { progress }),
     });
+    stopIfAborted();
     say(id, { status: "finishing", progress: 100 });
     await unwrap(
       apiClient.POST("/documents/{id}/complete", { params: { path: { id: documentId } } }),
     );
+    if (jobs.get(id) !== job) return;
     say(id, { status: "done" });
     jobs.delete(id);
   } catch (error) {
+    // Forgotten on sign-out: any request now would carry no sign-in, or the next person's.
+    if (jobs.get(id) !== job) return;
     await forgetRecord(documentId);
     if (error instanceof DOMException && error.name === "AbortError") {
       useUploads.getState().remove(id);
@@ -81,9 +89,8 @@ async function run(id: string, job: Job): Promise<void> {
     } else {
       say(id, { status: "failed", message: friendlyUploadMessage(error), documentId: null });
     }
-  } finally {
-    job.onChange();
   }
+  job.onChange();
 }
 
 function pump(): void {
@@ -165,10 +172,17 @@ export function dismissUpload(id: string): void {
   useUploads.getState().remove(id);
 }
 
-/** For tests: forget everything. */
+/**
+ * Stops every upload and forgets the list. Running uploads free their own places as they end, so
+ * `running` is left alone.
+ */
 export function resetUploads(): void {
   for (const job of jobs.values()) job.controller.abort();
   jobs.clear();
-  running = 0;
   useUploads.setState({ items: [] });
 }
+
+// The list and the files belong to one person: they go when that person's session does.
+useSession.subscribe((state, before) => {
+  if (before.session && state.session?.userId !== before.session.userId) resetUploads();
+});

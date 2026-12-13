@@ -7,6 +7,8 @@ export type SampleKey = "cell-biology" | "microeconomics" | "world-history" | "s
 export interface SamplePage {
   heading: string;
   paragraphs: string[];
+  /** Turns the page as it is shown, in degrees. Used to test highlights on turned pages. */
+  rotate?: 90 | 180 | 270;
 }
 
 export interface SampleDoc {

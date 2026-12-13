@@ -1,12 +1,22 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
 import { Document, Page } from "react-pdf";
 import "react-pdf/dist/Page/TextLayer.css";
 import { cn } from "@/lib/utils";
 import "./pdf-setup";
 import {
   fractionInPage,
+  jumpTop,
   layoutPages,
   offsetOf,
   PAGE_GAP,
@@ -14,6 +24,7 @@ import {
   visibleRange,
   type PageSize,
 } from "./page-layout";
+import { readSelection, type PageSelection } from "./selection";
 import { fitWidthScale, type ZoomSetting } from "./zoom";
 
 /** How far past the screen pages are drawn, in screen heights, so scrolling never shows a blank page. */
@@ -22,11 +33,15 @@ const BUFFER_SCREENS = 1;
 const MARGIN = 8;
 /** The page at this distance below the top edge is "the current page". Larger than MARGIN, so a jump always lands on its page even when scroll positions are rounded. */
 const PROBE = 24;
+/** Wait for a selection to settle before offering to highlight it. */
+const SELECT_DELAY_MS = 200;
 const A4: PageSize = { width: 595, height: 842 };
 
 /** Asks for a page. Every request is a new object, so asking for the same page twice scrolls twice. */
 export interface JumpRequest {
   page: number;
+  /** How far down the page to show, from 0 to 1. Without it, the top of the page. */
+  at?: number | undefined;
 }
 
 export interface PdfPagesProps {
@@ -43,6 +58,12 @@ export interface PdfPagesProps {
   /** Called once the start page is in place. Saving the position before this would lose it. */
   onSettled: () => void;
   onError: () => void;
+  /** What is drawn over a page, such as highlights. */
+  renderOverlay: (page: number) => ReactNode;
+  /** Called when the selected text changes; with nothing when the selection goes away. */
+  onSelect: (selection: PageSelection[]) => void;
+  /** A click on a page, as fractions of its width and height. */
+  onPageClick: (page: number, x: number, y: number) => void;
 }
 
 /**
@@ -60,6 +81,9 @@ export function PdfPages({
   onLoaded,
   onSettled,
   onError,
+  renderOverlay,
+  onSelect,
+  onPageClick,
 }: PdfPagesProps) {
   const scroller = useRef<HTMLDivElement>(null);
   const [room, setRoom] = useState({ width: 0, height: 0 });
@@ -141,7 +165,7 @@ export function PdfPages({
     const element = scroller.current;
     if (!jump || jump === lastJump.current || !element || !settled.current) return;
     lastJump.current = jump;
-    element.scrollTop = offsetOf(layout, jump.page) - MARGIN;
+    element.scrollTop = jumpTop(layout, jump.page, jump.at ?? 0, element.clientHeight, MARGIN);
     refresh();
   }, [jump, layout, refresh, pageCount]);
 
@@ -155,6 +179,36 @@ export function PdfPages({
     refresh();
     return () => cancelAnimationFrame(frame.current);
   }, [refresh]);
+
+  // Report the selection once it has stopped changing.
+  useEffect(() => {
+    let timer = 0;
+    const handle = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        const element = scroller.current;
+        const selection = window.getSelection();
+        if (element && selection) onSelect(readSelection(element, selection));
+      }, SELECT_DELAY_MS);
+    };
+    document.addEventListener("selectionchange", handle);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("selectionchange", handle);
+    };
+  }, [onSelect]);
+
+  const onClick = (event: MouseEvent<HTMLDivElement>) => {
+    if (window.getSelection()?.isCollapsed === false || !(event.target instanceof Element)) return;
+    const page = event.target.closest<HTMLElement>("[data-page]");
+    if (!page) return;
+    const box = page.getBoundingClientRect();
+    onPageClick(
+      Number(page.dataset.page),
+      (event.clientX - box.left) / box.width,
+      (event.clientY - box.top) / box.height,
+    );
+  };
 
   const remember = useCallback((page: number, size: PageSize) => {
     setSizes((old) => {
@@ -179,6 +233,7 @@ export function PdfPages({
     <div
       ref={scroller}
       onScroll={onScroll}
+      onClick={onClick}
       role="region"
       aria-label={`Pages of ${title}`}
       tabIndex={0}
@@ -235,6 +290,7 @@ export function PdfPages({
                     }
                   />
                 ) : null}
+                {drawn ? renderOverlay(page) : null}
               </div>
             );
           })}

@@ -2,6 +2,8 @@ import { waitFor } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { apiClient, unwrap } from "@/lib/api/client";
+import { useSession } from "@/lib/auth/session-store";
+import { controls } from "@/mocks/controls";
 import { SEED } from "@/mocks/db/seed";
 import { server } from "@/mocks/server";
 import { setupMockApi } from "@/mocks/test-utils";
@@ -125,5 +127,54 @@ describe("adding files", () => {
     expect(items().filter((item) => item.status === "uploading")).toHaveLength(3);
     expect(items().filter((item) => item.status === "waiting")).toHaveLength(1);
     await waitFor(() => expect(items().every((item) => item.status === "done")).toBe(true));
+  });
+});
+
+describe("when the person signs out", () => {
+  const reader = { userId: "a", email: "a@example.com", displayName: null, token: "token-a" };
+  const other = { userId: "b", email: "b@example.com", displayName: null, token: "token-b" };
+
+  /** Starts four uploads (one must wait), signs out mid-way, and records what is sent afterwards. */
+  async function signOutDuringUploads(leave: () => void) {
+    useSession.getState().setSession(reader);
+    controls.latencyMs = [100, 100];
+    addFiles(
+      shelf,
+      [1, 2, 3, 4].map((n) => file(`private-${n}.pdf`)),
+      limits,
+      () => {},
+    );
+    await waitFor(() => expect(items().filter((item) => item.documentId)).toHaveLength(3));
+    const sent: string[] = [];
+    server.events.on("request:start", ({ request }) =>
+      sent.push(request.method + " " + request.url),
+    );
+    leave();
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    server.events.removeAllListeners("request:start");
+    return sent;
+  }
+
+  it.each([
+    ["by choice", () => useSession.getState().leave()],
+    ["because the session ended", () => useSession.getState().expire()],
+    ["and another person signs in", () => useSession.getState().setSession(other)],
+  ])("forgets the upload list and sends nothing more, %s", async (_name, leave) => {
+    const sent = await signOutDuringUploads(leave);
+    expect(items()).toEqual([]);
+    expect(sent).toEqual([]);
+  });
+
+  it("does not turn a chosen sign-out into an ended session", async () => {
+    await signOutDuringUploads(() => useSession.getState().leave());
+    expect(useSession.getState().status).toBe("left");
+  });
+
+  it("still uploads for the next person", async () => {
+    await signOutDuringUploads(() => useSession.getState().leave());
+    useSession.getState().setSession(other);
+    controls.latencyMs = [0, 0];
+    addFiles(shelf, [file("theirs.pdf")], limits, () => {});
+    await waitFor(() => expect(byName("theirs.pdf")?.status).toBe("done"));
   });
 });

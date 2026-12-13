@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { SseParser } from "@/lib/sse/parser";
 import { env } from "@/lib/env";
-import { ApiError, NETWORK_ERROR_MESSAGE, toApiError } from "./client";
+import { ApiError, authorize, checkSession, NETWORK_ERROR_MESSAGE, toApiError } from "./client";
 import type {
   Citation,
   DoneEvent,
@@ -122,11 +122,14 @@ async function openStream(
   body: unknown,
   { signal, baseUrl = env.NEXT_PUBLIC_API_BASE_URL }: StreamOptions,
 ): Promise<AsyncGenerator<ChatStreamEvent>> {
+  // Not sent through apiClient, which cannot hand over a stream, so the sign-in is added here.
+  const headers = new Headers({ Accept: "text/event-stream", "Content-Type": "application/json" });
+  authorize(headers);
   let response: Response;
   try {
     response = await globalThis.fetch(`${baseUrl}${path}`, {
       method: "POST",
-      headers: { Accept: "text/event-stream", "Content-Type": "application/json" },
+      headers,
       body: body === undefined ? undefined : JSON.stringify(body),
       signal,
     });
@@ -134,6 +137,7 @@ async function openStream(
     if (error instanceof TypeError) throw new ApiError(0, "network_error", NETWORK_ERROR_MESSAGE);
     throw error; // Includes the AbortError of a stopped request.
   }
+  checkSession(response);
   if (!response.ok) {
     const json: unknown = await response.json().catch(() => undefined);
     throw toApiError(response, json);

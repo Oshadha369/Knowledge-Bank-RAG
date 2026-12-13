@@ -160,7 +160,7 @@ Errors arrive as `{ error: { code, message, request_id, details } }`. The UI map
 - 100% means a page at its PDF size, one PDF unit per pixel. The saved `zoom` is the scale in use; with `fit_width` the mode wins on the next visit.
 - The reading state is saved 800 ms after the reader stops and once more on leaving. Nothing is saved until the start page is in place, so a visit never overwrites the saved place with page 1.
 - react-pdf is used with `suspense={false}`. With its default, a damaged file throws to the page's error screen instead of calling `onLoadError`.
-- Highlights (R06, confirmed in FE-8): `src/features/viewer/highlight-coords.ts` turns the rectangles of a selection into fractions of the page box and back; the unit tests cover many zoom levels and positions, and a Playwright test confirms that pdf.js's own text layer gives the same fractions at six zoom levels. Not yet checked on a real rotated PDF (FE-9 lists rotated pages).
+- Highlights (R06): `src/features/viewer/highlight-coords.ts` turns the rectangles of a selection into fractions of the page box; drawing them is a matter of percentages. Playwright confirms they stay on their text at 50%, 100% and 200% zoom, after a resize and on pages turned 90, 180 and 270 degrees.
 
 A highlight stores its page and rectangles relative to page size, so it is correct at any zoom:
 
@@ -175,6 +175,15 @@ A highlight stores its page and rectangles relative to page size, so it is corre
 4. Draw as percentages of the page box.
 
 A selection across pages becomes one highlight per page (P-03). Test at several zoom levels and on rotated pages (risk R06). Scanned pages have no text to select, so highlighting them depends on OCR producing a text layer (Q-09).
+
+### 4.2 Highlights, bookmarks and notes (D-37)
+
+- Selected text shows the highlight choices over the toolbar, never over the pages, so the text stays visible. A selection over two pages makes one highlight on each (D-36).
+- The highlight layer never catches the pointer, so text under it can still be selected. A click on a page is matched to a highlight, which opens in the panel. The keyboard and screen readers use the panel's list.
+- "My marks" sits beside the pages when the viewer is at least 900 px wide, and over them otherwise.
+- Highlights and bookmarks change on screen at once and roll back on failure (D-29). Notes wait for the server.
+- Unfinished notes are kept in memory while the book is open, not stored, so nothing reaches the next person who signs in.
+- Limits: a highlight is made from a text selection (mouse, touch, or the browser's caret browsing); there is no other keyboard way to select text. Scanned pages have no text to select (Q-09). A bookmark's label can be shown but not yet written.
 
 ## 5. API communication
 
@@ -358,12 +367,13 @@ Target WCAG 2.1 AA (NFR-006).
 | D-33 | A shelf's books poll the list every 2 seconds while any is uploading or being read, then stop (FR-052). Edits and deletes wait for the server and refresh every list, because they change shelf counts and chat citations | Simple and always correct; the cost is one extra request after each change |
 | D-34 | Uploads: each file is checked in the browser first (kind, empty, size, storage left counted across the batch); up to three are sent at a time; the server's checks still apply and its refusal is explained. A failed or cancelled upload deletes its half-made record. Upload state lives in a Zustand store outside the window, so closing it does not stop anything; reloading does, and the leftover book says its upload did not finish. A file type is judged by its ending (PDF, DOCX, XLSX, PPTX, TXT, MD) | Matches the contract's allow-list; keeps one bad file from blocking others (FR-020, FR-025). Resuming across a reload needs backend support and is not attempted |
 | D-35 | The viewer: page boxes placed by arithmetic and only nearby pages drawn; the reading state saved after 800 ms of rest and on leaving; a `?page=` link beats the remembered page; 100% is the PDF's own size; react-pdf without suspense so damaged files show a friendly message; the book fills the page, so the app frame drops its padding and width limit on `/documents/*` (FR-030, FR-031, FR-036, FR-037, FR-041; R06) | Smooth long documents and one place for every format. Details in section 4.1 |
+| D-36 | A selection across pages becomes one highlight per page (was P-03; recorded under the owner's earlier "go with your recommendations") | A highlight stores one page |
+| D-37 | Marks: choices shown over the toolbar; a "My marks" panel beside or over the book; `/notes` for every note; details in section 4.2 (FR-032 to FR-035) | Never hides the text being marked, and every mark can be reached without the pointer |
 
 ## 14. Proposals awaiting approval
 
 | ID | Proposal | Why | Needed by |
 | --- | --- | --- | --- |
-| P-03 | Split cross-page selections per page | A highlight stores one page | FE-9 |
 | P-06 | Markdown answers, without raw HTML | Safe, readable lists and headings | FE-10 |
 | P-09 | Move the risk spike from Phase 0 to the first backend phase (BE-0) | D-01 forbids it earlier; the cost is later discovery of problems | BE-0 |
 
