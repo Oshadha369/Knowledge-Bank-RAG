@@ -383,11 +383,11 @@ function Reader({
             />
           </div>
         ) : null}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-background p-2 md:px-4 max-sm:[&_button]:px-2">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-background p-2 md:px-4 short:gap-y-1 short:py-1 short:[&_a]:px-2 max-sm:[&_button]:px-2 short:[&_button]:px-2">
           <BackLink document={book} />
           <h1
             title={book.name}
-            className="min-w-0 flex-1 basis-40 truncate font-heading text-lg font-semibold"
+            className="min-w-0 flex-1 basis-40 truncate font-heading text-lg font-semibold short:basis-24"
           >
             {book.name}
           </h1>
@@ -401,7 +401,7 @@ function Reader({
               <ChevronUp aria-hidden="true" /> Previous
             </Button>
             <form onSubmit={submitPage} className="flex items-center gap-2">
-              <label htmlFor="page-number" className="font-semibold max-sm:sr-only">
+              <label htmlFor="page-number" className="font-semibold max-sm:sr-only short:sr-only">
                 Page
               </label>
               <Input

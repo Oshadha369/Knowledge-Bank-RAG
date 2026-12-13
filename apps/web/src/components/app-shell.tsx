@@ -19,8 +19,9 @@ import { Button } from "@/components/ui/button";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { useMediaQuery } from "@/lib/use-media-query";
+import { cn } from "@/lib/utils";
 
-const BRAND = "font-heading text-xl font-bold text-foreground";
+const BRAND = "flex min-h-11 items-center font-heading text-xl font-bold text-foreground";
 
 /**
  * The assistant beside the page. It reads the remembered width once, when it opens. Feeding the width
@@ -65,10 +66,13 @@ export function AppShell({ children }: { children: ReactNode }) {
       id="main"
       tabIndex={-1}
       className={
-        reading ? "h-full overflow-hidden" : "h-full overflow-y-auto p-4 pb-24 md:p-8 md:pb-24"
+        reading
+          ? "h-full overflow-hidden"
+          : "h-full scroll-pb-24 overflow-y-auto p-4 pb-24 md:p-8 md:pb-24"
       }
     >
-      {reading ? children : <div className="mx-auto max-w-5xl">{children}</div>}
+      {/* A container, so card grids follow the room beside the assistant, not the window. */}
+      {reading ? children : <div className="@container mx-auto max-w-5xl">{children}</div>}
     </main>
   );
 
@@ -81,7 +85,13 @@ export function AppShell({ children }: { children: ReactNode }) {
         Skip to main content
       </a>
 
-      <header className="flex items-center gap-3 border-b border-border p-2 lg:hidden">
+      {/* With little height, a book needs the room more. Its Back button leads to the menu. */}
+      <header
+        className={cn(
+          "flex items-center gap-3 border-b border-border p-2 lg:hidden",
+          reading && "short:hidden",
+        )}
+      >
         <Button variant="outline" onClick={() => setMenuOpen(true)}>
           <Menu aria-hidden="true" /> Shelves
         </Button>
@@ -90,7 +100,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </Link>
       </header>
       <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
-        <SheetContent side="left" className="w-80 max-w-[90vw] gap-4 p-4">
+        <SheetContent side="left" className="w-80 max-w-[90vw] gap-4 overflow-y-auto p-4">
           <SheetTitle className={BRAND}>Knowledge Bank</SheetTitle>
           <SheetDescription className="sr-only">Choose a shelf</SheetDescription>
           <BookSearchForm onDone={() => setMenuOpen(false)} />
@@ -101,7 +111,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </Sheet>
 
       <div className="flex min-h-0 flex-1">
-        <aside className="hidden w-72 shrink-0 flex-col gap-4 border-r border-border p-4 lg:flex">
+        <aside className="hidden w-72 shrink-0 flex-col gap-4 border-r border-border p-4 lg:flex lg:overflow-y-auto">
           <Link href="/library" className={BRAND}>
             Knowledge Bank
           </Link>

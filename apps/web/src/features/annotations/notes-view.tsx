@@ -54,15 +54,18 @@ export function NotesView() {
           description="Write a note to remember something, such as what to revise."
         />
       ) : (
-        <ul className="flex flex-col gap-3">
-          {items.map((note) => (
-            <NoteItem
-              key={note.id}
-              note={note}
-              context={note.document_id ? <BookOfNote documentId={note.document_id} /> : null}
-            />
-          ))}
-        </ul>
+        <>
+          <h2 className="sr-only">All notes</h2>
+          <ul className="flex flex-col gap-3">
+            {items.map((note) => (
+              <NoteItem
+                key={note.id}
+                note={note}
+                context={note.document_id ? <BookOfNote documentId={note.document_id} /> : null}
+              />
+            ))}
+          </ul>
+        </>
       )}
       {notes.isError && notes.data ? (
         <p role="alert" className="text-center font-semibold text-destructive">

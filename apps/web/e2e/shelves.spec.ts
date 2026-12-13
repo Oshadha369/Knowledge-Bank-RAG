@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
-import { signedIn } from "./support";
+import type { Page } from "@playwright/test";
+import { expect, signedIn, test } from "./support";
 
 const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21aa"];
 

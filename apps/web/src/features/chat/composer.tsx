@@ -136,7 +136,7 @@ export function Composer({
 
   return (
     <form
-      className="grid gap-2 border-t border-border p-3"
+      className="grid gap-2 border-t border-border p-3 short:gap-1 short:p-2"
       onSubmit={(event) => {
         event.preventDefault();
         send();
@@ -172,7 +172,9 @@ export function Composer({
         </label>
       ) : null}
 
-      <Label htmlFor={fieldId}>Your question</Label>
+      <Label htmlFor={fieldId} className="short:sr-only">
+        Your question
+      </Label>
       <div className="relative">
         {picking ? (
           <div className="absolute inset-x-0 bottom-full z-10 mb-1 max-h-60 overflow-y-auto rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-lg">
@@ -224,7 +226,7 @@ export function Composer({
           value={draft}
           rows={2}
           maxLength={MAX_QUESTION}
-          className="max-h-40"
+          className="max-h-40 short:max-h-20 short:min-h-12"
           placeholder="Ask about your books. Type @ to choose one."
           aria-autocomplete="list"
           aria-controls={picking ? listId : undefined}

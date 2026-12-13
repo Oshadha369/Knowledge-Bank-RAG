@@ -36,6 +36,8 @@ const PROBE = 24;
 /** Wait for a selection to settle before offering to highlight it. */
 const SELECT_DELAY_MS = 200;
 const A4: PageSize = { width: 595, height: 842 };
+/** Space under the last page, so its final lines scroll clear of the button that floats there. */
+const FOOT = 80;
 
 /** Asks for a page. Every request is a new object, so asking for the same page twice scrolls twice. */
 export interface JumpRequest {
@@ -227,7 +229,7 @@ export function PdfPages({
   const width = Math.max(room.width, layout.widest + 32);
   // Room below the last page, so that every page, the last included, can be scrolled to the top.
   const lastHeight = layout.heights[layout.heights.length - 1] ?? 0;
-  const height = layout.total + Math.max(0, room.height - lastHeight - 2 * PAGE_GAP);
+  const height = layout.total + Math.max(FOOT, room.height - lastHeight - 2 * PAGE_GAP);
 
   return (
     <div
