@@ -127,10 +127,18 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       {!wide ? (
         <Sheet open={chatOpen} onOpenChange={setChatOpen}>
-          <SheetContent side="right" className="w-full max-w-none gap-0 p-0 sm:max-w-none">
+          <SheetContent
+            side="right"
+            className="w-full max-w-none gap-0 p-0 sm:max-w-none"
+            // Escape closes the list of books first, then the assistant.
+            onEscapeKeyDown={(event) => {
+              const target = event.target as Element | null;
+              if (target?.getAttribute("data-picker") === "open") event.preventDefault();
+            }}
+          >
             <SheetTitle className="sr-only">Ask your books</SheetTitle>
             <SheetDescription className="sr-only">Ask questions about your books</SheetDescription>
-            <ChatPanel showClose={false} />
+            <ChatPanel overPage />
           </SheetContent>
         </Sheet>
       ) : null}
