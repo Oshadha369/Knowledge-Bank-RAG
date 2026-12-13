@@ -85,7 +85,7 @@ The chat launcher sits at the bottom right.
 | Shared UI state | Zustand | chat open, split ratio, selected mentions |
 | Location | URL | shelf, document, page |
 | Forms | React Hook Form + Zod | sign-in, rename |
-| Streaming answer | Chat feature state; becomes query data when complete | partial text |
+| Streaming answer | Chat feature state, one per conversation; becomes query data when complete | partial text, the question being typed |
 
 - Query keys come from one factory per feature.
 - Moves, highlights and bookmarks update optimistically and roll back on failure. Deletes, and edits that can be refused with a message beside a field (shelf rename), wait for the server (D-29).
@@ -267,6 +267,7 @@ stateDiagram-v2
 - If generation fails or the connection is lost after `start`, the server saves what was written as incomplete (D-39).
 - A question refused before streaming (quota, rate limit) is not saved; the client puts it back in the box.
 - The answer being written is held outside the panel, so closing the panel or following a source does not lose it. It is dropped when the session ends.
+- Each conversation has its own answer in progress, typed question and error. Switching conversations or closing the panel stops nothing; deleting a conversation stops its answer (D-40).
 - Stop pressed before `start` is remembered and sent once the id is known, so the question is not asked twice. Pressed a second time, it closes the connection.
 - Stop calls the stop endpoint (or aborts the request); the server saves the partial answer as incomplete. After the stop endpoint, the stream ends with `done` and `incomplete: true`.
 - Regenerate replaces the last answer only, and streams a new one with a new `message_id`.
@@ -374,6 +375,7 @@ Target WCAG 2.1 AA (NFR-006).
 | D-36 | A selection across pages becomes one highlight per page (was P-03; recorded under the owner's earlier "go with your recommendations") | A highlight stores one page |
 | D-38 | Answers are Markdown (`react-markdown`), without raw HTML, links or images (was P-06; recorded under the owner's earlier "go with your recommendations") | Safe, readable lists and headings. An answer quotes the person's documents, so text in a document must not be able to make the page load or link to anything |
 | D-39 | A failed or cut-off answer is saved as incomplete (possibly empty), so it can always be written again | Without it there is no answer to regenerate after an error, and asking again would store the question twice |
+| D-40 | Several conversations can be answering at once, each kept apart. A new conversation is created on the server with its first question, so no empty ones are left. If that question is refused, the conversation is removed again; unsent text comes back under "New chat". The most recently used one opens first (FR-042) | "Never mix, lose nothing" without blocking the person while an answer is written |
 | D-37 | Marks: choices shown over the toolbar; a "My marks" panel beside or over the book; `/notes` for every note; details in section 4.2 (FR-032 to FR-035) | Never hides the text being marked, and every mark can be reached without the pointer |
 
 ## 14. Proposals awaiting approval

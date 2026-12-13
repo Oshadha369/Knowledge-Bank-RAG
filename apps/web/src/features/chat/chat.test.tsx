@@ -41,6 +41,10 @@ function renderPanel(props: { overPage?: boolean } = {}) {
   );
 }
 
+const here = () => useAnswer.getState().selected ?? "";
+/** The answer in progress in the open conversation, if any. */
+const liveHere = () => useAnswer.getState().lives[here()] ?? null;
+const draftHere = () => useComposer.getState().drafts[here()] ?? { draft: "", mentions: [] };
 const field = () => screen.getByRole("textbox", { name: "Your question" });
 const log = () => screen.getByRole("log", { name: "Conversation" });
 const answers = () => within(log()).queryAllByRole("article", { name: "Answer" });
@@ -130,7 +134,7 @@ describe("while an answer is written", () => {
     const { user, before } = await open();
     controls.tokenDelayMs = 30;
     await send(user, "Give me an overview");
-    await waitFor(() => expect(useAnswer.getState().live?.text).toBeTruthy());
+    await waitFor(() => expect(liveHere()?.text).toBeTruthy());
     await user.click(screen.getByRole("button", { name: "Stop" }));
     await finished(before + 1);
     expect(lastAnswer()).toHaveTextContent("Here");
@@ -165,10 +169,10 @@ describe("while an answer is written", () => {
     const { user } = await open();
     controls.tokenDelayMs = 30;
     await send(user, "Give me an overview");
-    useComposer.getState().setDraft("secret");
+    useComposer.getState().setDraft(here(), "secret");
     useSession.getState().leave();
-    expect(useAnswer.getState().live).toBeNull();
-    expect(useComposer.getState().draft).toBe("");
+    expect(liveHere()).toBeNull();
+    expect(useComposer.getState().drafts).toEqual({});
     // The mock is still writing; let it end before the next test starts with fresh data.
     await waitFor(() => expect(activeStreams.size).toBe(0), { timeout: 5000 });
   });
@@ -258,11 +262,11 @@ describe("problems found in review", () => {
     const { user, before } = await open();
     controls.tokenDelayMs = 30;
     await send(user, "Give me an overview");
-    await waitFor(() => expect(useAnswer.getState().live?.text).toBeTruthy());
+    await waitFor(() => expect(liveHere()?.text).toBeTruthy());
     failNext({ status: 500, code: "internal_error", path: "/stop" });
     await user.click(screen.getByRole("button", { name: "Stop" }));
     // The saved copy takes over, so nothing is lost when the next question is asked.
-    await waitFor(() => expect(useAnswer.getState().live).toBeNull(), { timeout: 4000 });
+    await waitFor(() => expect(liveHere()).toBeNull(), { timeout: 4000 });
     expect(answers()).toHaveLength(before + 1);
     expect(log()).toHaveTextContent("Give me an overview");
   });
@@ -277,9 +281,9 @@ describe("problems found in review", () => {
     await waitFor(() => expect(answers().length).toBeGreaterThan(0));
     controls.tokenDelayMs = 5;
     await send(user, "Give me an overview");
-    await waitFor(() => expect(useAnswer.getState().live?.messageId).toBeTruthy());
+    await waitFor(() => expect(liveHere()?.messageId).toBeTruthy());
     view.rerender(panel(false));
-    await waitFor(() => expect(useAnswer.getState().live).toBeNull(), { timeout: 4000 });
+    await waitFor(() => expect(liveHere()).toBeNull(), { timeout: 4000 });
   });
 
   it("opens the list of books again after it was closed and the question sent", async () => {
@@ -300,7 +304,7 @@ describe("problems found in review", () => {
     await user.type(field(), "zzz");
     await user.keyboard("{Enter}");
     expect(field()).toHaveValue("@zzz");
-    expect(useComposer.getState().mentions).toEqual([]);
+    expect(draftHere().mentions).toEqual([]);
   });
 
   it("says so when the books cannot be looked up", async () => {
@@ -355,7 +359,8 @@ describe("after the person has changed", () => {
         <ChatPanel />
       </QueryClientProvider>,
     );
-    await waitFor(() => expect(client.getQueryData(["chats", "latest"])).toBeNull());
+    await waitFor(() => expect(screen.getByRole("textbox")).toBeVisible());
+    await waitFor(() => expect(useAnswer.getState().selected).toMatch(/^new:/));
     controls.latencyMs = [200, 200];
     await send(user, "My first question");
     useSession.getState().leave();
@@ -363,7 +368,7 @@ describe("after the person has changed", () => {
     view.unmount();
     client.clear();
     await pause(600);
-    expect(client.getQueryData(["chats", "latest"])).toBeUndefined();
+    expect(client.getQueryCache().findAll({ queryKey: ["chats"] })).toEqual([]);
   });
 
   it("does not let a late stop request end the next person's answer", async () => {
@@ -371,14 +376,14 @@ describe("after the person has changed", () => {
     const { user } = await open();
     controls.tokenDelayMs = 30;
     await send(user, "Give me an overview");
-    await waitFor(() => expect(useAnswer.getState().live?.text).toBeTruthy());
+    await waitFor(() => expect(liveHere()?.text).toBeTruthy());
     controls.latencyMs = [200, 200];
     failNext({ status: 500, code: "internal_error", path: "/stop" });
-    void stop();
+    void stop(SEED.chats.economics);
     signIn("b");
     controls.latencyMs = [0, 0];
     await ask(new QueryClient(), {
-      chatId: SEED.chats.economics,
+      key: SEED.chats.economics,
       content: "A new question",
       mentions: [],
       shelfId: null,

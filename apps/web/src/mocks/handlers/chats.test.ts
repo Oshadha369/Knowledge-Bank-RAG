@@ -336,3 +336,20 @@ describe("data export", () => {
     expect(data.documents).toHaveLength(7);
   });
 });
+
+describe("follow-up questions", () => {
+  it("uses the earlier question of the same conversation", async () => {
+    const chat = await newChat();
+    await ask(chat.id, "What is osmosis?", [SEED.documents.cellBiology]);
+    const follow = await ask(chat.id, "Tell me more about it", [SEED.documents.cellBiology]);
+    expect(citations(follow)[0]).toMatchObject({ page: 2 });
+  });
+
+  it("does not borrow from another conversation", async () => {
+    const first = await newChat();
+    await ask(first.id, "What is osmosis?", [SEED.documents.cellBiology]);
+    const other = await newChat();
+    const events = await ask(other.id, "What about zebras?", [SEED.documents.cellBiology]);
+    expect(citations(events)).toEqual([]);
+  });
+});
