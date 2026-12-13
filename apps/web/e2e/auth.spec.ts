@@ -1,6 +1,14 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
-import { AXE_TAGS, SAMPLE_CODE, SAMPLE_EMAIL, SAMPLE_PASSWORD, signedIn } from "./support";
+import type { Page } from "@playwright/test";
+import {
+  AXE_TAGS,
+  SAMPLE_CODE,
+  SAMPLE_EMAIL,
+  SAMPLE_PASSWORD,
+  expect,
+  signedIn,
+  test,
+} from "./support";
 
 async function signInThroughScreen(page: Page, password = SAMPLE_PASSWORD) {
   await page.getByLabel("Email", { exact: true }).fill(SAMPLE_EMAIL);
@@ -112,6 +120,8 @@ test.describe("creating an account", () => {
 test("a forgotten password can be reset with the emailed code", async ({ page }) => {
   await page.goto("/sign-in");
   await page.getByRole("link", { name: "Forgot your password?" }).click();
+  // The sign-in screen has an Email field too: wait, or a slow browser types into the wrong one.
+  await expect(page.getByRole("heading", { name: "Forgot your password?" })).toBeVisible();
   await page.getByLabel("Email", { exact: true }).fill(SAMPLE_EMAIL);
   await page.getByRole("button", { name: "Send code" }).click();
   await page.getByRole("link", { name: "I have my code" }).click();

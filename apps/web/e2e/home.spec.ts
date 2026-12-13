@@ -1,6 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
-import { signedIn } from "./support";
+import { expect, signedIn, test } from "./support";
 
 test.beforeEach(async ({ page }) => {
   await signedIn(page);

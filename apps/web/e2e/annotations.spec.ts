@@ -1,8 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import type { SampleDoc } from "../src/mocks/sample-docs/content";
 import { buildPdf } from "../src/mocks/sample-docs/pdf-writer";
-import { AXE_TAGS, signedIn } from "./support";
+import { AXE_TAGS, expect, signedIn, test } from "./support";
 
 const ECONOMICS = "00000000-0000-4000-8000-000000000011";
 // Cell Biology Notes: the sample library has two highlights, a bookmark and a note for it.
