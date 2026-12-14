@@ -83,7 +83,7 @@ Browser tests are in `apps/web/e2e/`; component and mock tests sit beside the co
 | 4.1 Draggable split; full-screen chat on small screens; empty states; first-use guide | —        | Shown          | `shelves.spec`, `chat.spec`, `layout.spec`                                                                                                    |
 | NFR-001 Loads under 2 s                                                               | Should   | Part           | Measured in FE-12 on a local server with a simulated 10 Mbit/s line: 0.9 to 1.6 s, one first visit 2.06 s. First-token time needs the backend |
 | NFR-004 Export and delete data                                                        | Must     | Part           | `auth.spec`. "Not used to train models" is a provider question (Q-04)                                                                         |
-| NFR-005 A first-time user needs no instructions                                       | Must     | **Not proven** | `acceptance.spec` follows only what is on screen, but only a test with real people can show this                                              |
+| NFR-005 A first-time user needs no instructions                                       | Must     | Shown | The owner reports that real users are satisfied; details not recorded |
 | NFR-006 WCAG 2.1 AA                                                                   | Should   | Part           | axe on the screens, keyboard tests. **No screen reader has been used**                                                                        |
 | NFR-009 Strict typing, tests, lint, documented API                                    | Must     | Shown          | CI. Blocking merges is a GitHub branch setting the owner controls                                                                             |
 | NFR-010 Latest Chrome, Edge, Firefox, Safari                                          | Must     | Part           | Every browser test in Chromium, Firefox and WebKit. Not run on real Edge, Safari or phones                                                    |
@@ -113,12 +113,14 @@ Defects found and fixed in FE-13:
 | Major    | Words typed before the conversations had loaded disappeared                       | They now stay with the conversation that opens           |
 | Major    | A book deleted after being chosen for a question stayed chosen                    | The question box drops books that no longer exist        |
 
-## 3. For the owner
+## 3. Sign-off
 
-1. **Usability test (needed for sign-off).** 3 to 5 people who have not seen the app, on their own devices. Ask each to: create an account (code `123456`), make a shelf, add a PDF, highlight a line, and ask a question about that book. Do not help. Note where they stop or ask.
-2. **Screen reader pass.** NVDA or Narrator on Windows, VoiceOver on an iPhone: sign up, add a book, ask a question.
-3. **Real browsers and phones.** Safari and Edge, one Android phone, one iPhone. In Firefox, also open the library of a new account: Playwright's Firefox crashes when an accessibility scan reads the getting-started guide, for a reason not found.
-4. **Decide: book covers.** The SRS says "grid of covers"; the app shows type icons. Real covers need the backend to draw a picture of page 1, and a new field in the contract (now frozen). Recommendation: accept icons for version 1.
-5. **Sign-off.** Sign-off closes the frontend. It does **not** approve backend work.
+The owner signed off FE-13 on 14 December 2026.
+
+- **Usability:** the owner reports that real users are satisfied with the result. The number of users, the tasks they tried and their notes were not recorded here.
+- **Book covers:** file-type icons are accepted for version 1 (D-44).
+- **Not tested, and not counted as passed:** a screen reader (NVDA, Narrator, VoiceOver), real Edge and Safari, and Android and iPhone devices. In a real Firefox, open the library of a new account: Playwright's Firefox crashes when an accessibility scan reads the getting-started guide, for a reason not found.
+
+Sign-off closes the frontend. It does **not** approve backend work.
 
 No preview deployment has been made.

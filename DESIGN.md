@@ -381,6 +381,7 @@ Target WCAG 2.1 AA (NFR-006).
 | D-41 | First-use guide: a three-step checklist on the library screen (shelf, book, question), ticked from the library's own data. It goes for good once all three are done or it is hidden, remembered per person on the device | NFR-005; no overlay or tour to get past, and nothing shown to someone who already knows the app |
 | D-42 | Browser tests run in Chromium, Firefox and WebKit. Firefox leaves the getting-started guide out of one accessibility scan, which crashes it (cause unknown). WebKit tests use a saved temporary profile, because Playwright's throwaway one cannot store files; Firefox and WebKit get longer time limits | NFR-010 |
 | D-43 | The API contract is frozen at 1.0.0 (FE-13). A change needs the owner's approval and a new version, with types, mock and tests changed together | The backend is built to it |
+| D-44 | Books show a file-type icon, not a cover picture, in version 1 (accepted at sign-off; the SRS says "grid of covers") | Covers need the backend to draw page 1 and a new contract field |
 
 ## 14. Proposals awaiting approval
 
