@@ -4,11 +4,11 @@ The master roadmap. Decisions (D-), proposals (P-) and questions (Q-) are in [DE
 
 ## 1. Current status
 
-**As of 13 December 2026:** FE-1 to FE-12 accepted. FE-13 prepared and awaiting the owner: the requirement checklist and test report are in [FRONTEND-ACCEPTANCE.md](FRONTEND-ACCEPTANCE.md), three defects it turned up are fixed, and the API contract is frozen at 1.0.0. The usability test, a screen-reader pass, checks on real devices and the sign-off are still to be done. There is no backend code. Nothing is committed by the agent.
+**As of 14 December 2026:** FE-1 to FE-13 accepted; the frontend is signed off. The owner reports that real users are satisfied with it. Book covers: file-type icons are accepted for version 1 (D-44). Not tested: a screen reader, real Edge and Safari, and phones. The API contract is frozen at 1.0.0. There is no backend code.
 
 **Decisions recorded 9 December 2026:** specifications approved as baseline (D-17); owner creates the Git/GitHub repository (D-18); CI in FE-1, no deployment without approval (D-19); license policy accepted (D-20).
 
-**Next:** the owner runs the checks in FRONTEND-ACCEPTANCE.md section 3 and signs off FE-13. Sign-off does not approve the backend.
+**Next:** the owner decides whether to approve backend development. Frontend sign-off does not approve it.
 
 Found on the development machine:
 
@@ -97,7 +97,7 @@ Not installed: Storybook (not needed so far). A package arrives in the phase tha
 | FE-10 | RAG chat and streaming | Done |
 | FE-11 | Chat history and conversations | Done |
 | FE-12 | Responsive, accessibility and polish | Done |
-| FE-13 | Frontend validation and sign-off | Awaiting acceptance |
+| FE-13 | Frontend validation and sign-off | Done |
 | **Backend** | **Locked: needs explicit approval** | |
 | BE-0 | Risk spike | Locked |
 | BE-1 | Backend foundation | Locked |
@@ -298,7 +298,7 @@ Audit findings left open: a book card's title link is 25 px tall (its Open butto
 | Deliverables | Requirement checklist; test report; contract v1.0; final prototype |
 | Testing | Full suite, plus a scripted manual run of the SRS acceptance criteria that apply to the UI |
 | Acceptance | All Must UI requirements demonstrated; no Critical or Major defects; **owner signs off** |
-| Status | Awaiting the owner's usability test and sign-off (13 December 2026) |
+| Status | Done, signed off 14 December 2026 |
 
 > **Gate.** Sign-off on FE-13 does not authorize the backend. The owner must approve backend development separately.
 
