@@ -1,0 +1,41 @@
+[project]
+name = "kb-api"
+version = "0.1.0"
+description = "Knowledge Bank API"
+requires-python = "==3.11.*"
+dependencies = [
+  "fastapi",
+  "pydantic-settings",
+  "uvicorn",
+]
+
+[dependency-groups]
+dev = [
+  "httpx2>=2.18.1",
+  "mypy",
+  "pytest",
+  "ruff",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "SIM", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]
+
+[tool.mypy]
+strict = true
+mypy_path = "src"
+packages = ["kb_api"]
+plugins = ["pydantic.mypy"]
+
+[tool.uv]
+package = false

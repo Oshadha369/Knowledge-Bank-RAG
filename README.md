@@ -2,7 +2,7 @@
 
 A personal library on the web: organize documents on shelves, read and annotate them in the browser, and ask an AI assistant questions answered from your own documents, with page citations.
 
-**Status:** the frontend is complete and signed off, running on a mock API. There is no backend yet. See [PLAN.md](PLAN.md).
+**Status:** the frontend is complete and signed off, running on a mock API. The backend is being built phase by phase; so far only its foundation exists (`apps/api`, which the web app does not use yet). See [PLAN.md](PLAN.md).
 
 ## Documentation
 

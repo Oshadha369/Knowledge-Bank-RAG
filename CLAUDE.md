@@ -47,7 +47,7 @@ This is the agreed baseline. PLAN.md section 1 records what is installed. Do not
 
 **Frontend:** Next.js (App Router), React, TypeScript (strict); Tailwind CSS, shadcn/ui (Radix), Lucide; TanStack Query; Zustand; React Hook Form + Zod; PDF.js via react-pdf with a custom highlight layer; fetch + SSE parser; MSW + OpenAPI-generated types; Vitest, Testing Library, Playwright, axe-core; Storybook optional.
 
-**Backend (not approved yet):** Python 3.11, FastAPI, Pydantic v2, Uvicorn; SQLAlchemy 2 (async), psycopg 3, pgvector-python, Alembic. The specifications add Supabase (PostgreSQL + Auth), Cloudflare R2, Redis and Google Gemini.
+**Backend (approved one phase at a time; BE-0 and BE-1 so far):** Python 3.11, FastAPI, Pydantic v2, Uvicorn; SQLAlchemy 2 (async) on `asyncpg` (not psycopg, D-48), pgvector-python, Alembic. The specifications add Supabase (PostgreSQL + Auth), Cloudflare R2, Redis and Google Gemini; DESIGN.md D-47 swaps Redis for Valkey and ARQ for RQ.
 
 **Tooling:** pnpm workspaces + Turborepo, GitHub Actions.
 
@@ -148,6 +148,18 @@ Run from the repository root (pnpm + Turborepo):
 | `pnpm generate:api-types` | Regenerate `packages/api-types` after a contract change |
 
 CI (`.github/workflows/web-ci.yml`) runs the same commands; keep them in step.
+
+Backend commands, run in `apps/api` with `python -m uv` (uv is not on the PATH here):
+
+| Command | Purpose |
+| --- | --- |
+| `uv sync` | Install the locked dependencies |
+| `uv run ruff format --check .` and `uv run ruff check .` | Format and lint |
+| `uv run mypy` | Strict type check |
+| `uv run pytest -q -W error` | Tests; a warning fails the run |
+| `docker compose up --build` (repository root) | Start the API, PostgreSQL and Valkey |
+
+`.github/workflows/api-ci.yml` runs the same checks and starts the stack; keep them in step.
 
 ## 9. Dependencies and licensing
 

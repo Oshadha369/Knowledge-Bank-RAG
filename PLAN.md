@@ -4,11 +4,11 @@ The master roadmap. Decisions (D-), proposals (P-) and questions (Q-) are in [DE
 
 ## 1. Current status
 
-**As of 14 December 2026:** FE-1 to FE-13 accepted; the frontend is signed off. The owner reports that real users are satisfied with it. Book covers: file-type icons are accepted for version 1 (D-44). Not tested: a screen reader, real Edge and Safari, and phones. The API contract is frozen at 1.0.0. The owner approved BE-0, the risk spike, on 14 December 2026; it is finished and awaits review (`spikes/be-0/FINDINGS.md`). No other backend phase is approved, and there is no application backend code.
+**As of 14 December 2026:** FE-1 to FE-13 accepted; the frontend is signed off. The owner reports that real users are satisfied with it. Book covers: file-type icons are accepted for version 1 (D-44). Not tested: a screen reader, real Edge and Safari, and phones. The API contract is frozen at 1.0.0. The owner approved BE-0, the risk spike, on 14 December 2026 (`spikes/be-0/FINDINGS.md`), and BE-1 on 16 December 2026, choosing `asyncpg` and Valkey, RQ and `pypdfium2` (D-47, D-48). BE-1 is finished and awaits review. No other backend phase is approved.
 
 **Decisions recorded 9 December 2026:** specifications approved as baseline (D-17); owner creates the Git/GitHub repository (D-18); CI in FE-1, no deployment without approval (D-19); license policy accepted (D-20).
 
-**Next:** the owner reviews the BE-0 findings and decides the open items in DESIGN.md section 14. BE-1 needs its own approval.
+**Next:** the owner reviews BE-1. Still open from BE-0: P-10, P-11 and P-13 and Q-04 (DESIGN.md sections 14 and 15); they are needed from BE-6 and before real users. BE-2 needs its own approval.
 
 Found on the development machine:
 
@@ -18,7 +18,7 @@ Found on the development machine:
 | pnpm | 12.26.0 |
 | Docker | 29.9.3 (needed only for the backend) |
 | Git | 2.56.1; repository created by the owner (`main`, remote on GitHub) |
-| Python | Not found; 3.11 needed only for the backend |
+| Python | 3.13 on the machine; the backend pins 3.11 (installed through `uv` 0.13.15) |
 
 Installed in FE-1 (`apps/web` unless noted):
 
@@ -77,6 +77,14 @@ Installed in FE-10:
 | --- | --- |
 | react-markdown 10.1.0 | Shows answers written in Markdown, without raw HTML (MIT) |
 
+Installed in BE-1 (`apps/api`, all MIT, BSD or Apache-2.0; `uv.lock` pins the rest):
+
+| Package | Purpose |
+| --- | --- |
+| fastapi, uvicorn | The web framework and its server (MIT, BSD) |
+| pydantic-settings | Settings read from the environment (MIT) |
+| ruff, mypy, pytest, httpx2 (dev) | Lint and format, types, tests, and the client the tests send requests with (MIT, MIT, MIT, BSD) |
+
 Not installed: Storybook (not needed so far). A package arrives in the phase that needs it.
 
 ### Phase overview
@@ -99,8 +107,8 @@ Not installed: Storybook (not needed so far). A package arrives in the phase tha
 | FE-12 | Responsive, accessibility and polish | Done |
 | FE-13 | Frontend validation and sign-off | Done |
 | **Backend** | **Each phase needs explicit approval** | |
-| BE-0 | Risk spike | Awaiting review |
-| BE-1 | Backend foundation | Locked |
+| BE-0 | Risk spike | Findings reviewed; P-10, P-11, P-13 and Q-04 still open |
+| BE-1 | Backend foundation | Awaiting review |
 | BE-2 | Database and migrations | Locked |
 | BE-3 | Authentication and authorization | Locked |
 | BE-4 | Shelf, document and storage APIs | Locked |
@@ -316,7 +324,7 @@ This section is a roadmap. Nothing in it may be started without the owner's expl
 | Deliverables | Findings and recommended changes; chosen models and libraries |
 | Testing | Measured latency and quality on real, messy documents |
 | Acceptance | Each question answered with evidence; contract changes agreed |
-| Status | Findings written 15 December 2026; awaiting the owner's review (approved 14 December 2026) |
+| Status | Findings written 15 December 2026 and merged; P-12 and P-14 decided 16 December 2026; P-10, P-11, P-13 and Q-04 open |
 
 ### BE-1: Backend foundation
 
@@ -324,11 +332,11 @@ This section is a roadmap. Nothing in it may be started without the owner's expl
 | --- | --- |
 | Objectives | A runnable, testable API skeleton |
 | Scope | FastAPI project; configuration; error envelope; logging with request IDs; health endpoint; Docker Compose; API CI |
-| Dependencies | BE-0 |
+| Dependencies | BE-0; P-12 and P-14 (decided) |
 | Deliverables | `apps/api` running locally with Swagger |
 | Testing | pytest, Ruff, mypy; startup fails on missing configuration |
 | Acceptance | One command starts the stack; CI is green |
-| Status | Locked |
+| Status | Built 16 December 2026 (approved the same day); awaiting the owner's review |
 
 ### BE-2: Database and migrations
 
