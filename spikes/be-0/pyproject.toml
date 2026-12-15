@@ -1,0 +1,18 @@
+# BE-0 risk spike: throwaway code. Nothing here is carried into apps/api.
+[project]
+name = "kb-be0-spike"
+version = "0.0.0"
+requires-python = "==3.11.*"
+dependencies = [
+  "asyncpg",
+  "google-genai",
+  "pgvector",
+  "pypdf",
+  "pypdfium2",
+]
+
+[dependency-groups]
+dev = ["pytest"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
