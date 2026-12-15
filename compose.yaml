@@ -1,0 +1,47 @@
+# The backend stack for local work: `docker compose up --build`.
+# Passwords here are for this one machine only. Real ones never go in a file that is committed.
+name: knowledge-bank
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_PASSWORD: local-only
+      POSTGRES_DB: knowledge_bank
+    ports:
+      # Port 5432 can clash with a database already on the machine; 55432 is reserved by Windows.
+      - "127.0.0.1:15432:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d knowledge_bank"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  cache:
+    image: valkey/valkey:8
+    ports:
+      - "127.0.0.1:16379:6379"
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: apps/api
+    depends_on:
+      db:
+        condition: service_healthy
+      cache:
+        condition: service_healthy
+    environment:
+      KB_DATABASE_URL: postgresql://postgres:local-only@db:5432/knowledge_bank
+      KB_CORS_ORIGINS: http://localhost:3000
+      KB_LOG_LEVEL: info
+    ports:
+      - "127.0.0.1:8000:8000"
+
+volumes:
+  db-data:

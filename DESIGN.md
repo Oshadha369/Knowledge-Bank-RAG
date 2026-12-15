@@ -286,6 +286,16 @@ router (HTTP only)  →  service (rules)  →  repository (SQL)
 
 The API is async. Conversion and OCR run only in the worker. Configuration is validated at startup.
 
+### 9.1 What BE-1 built (`apps/api/`)
+
+- **Layout:** `src/kb_api/` holds `main.py` (the app factory), `config.py`, `errors.py`, `middleware.py`, `request_context.py`, `logging_setup.py` and `routers/`. Start it with `uvicorn --app-dir src --factory kb_api.main:create_app`; the factory means nothing is read from the environment until the server starts.
+- **Settings:** read once from `KB_` environment variables (a local `.env` also works). A missing or invalid one stops startup with a message that names it, never its value. Only what exists today is required: the database address (`KB_DATABASE_URL`, held as a secret, not used until BE-2), the allowed web addresses (`KB_CORS_ORIGINS`, exact addresses, no `*`) and `KB_LOG_LEVEL`. Each later phase adds the settings it needs.
+- **Errors:** every failure has the contract's body, `{"error": {code, message, request_id, details?}}`. Code raises `ApiError(status, code, message, details)`. Invalid input is 422 `validation_error`, with the names of the fields at fault and never what was sent. A crash is 500 `internal_error`, with no detail.
+- **Request ids:** each request gets an id (a plain `X-Request-ID` from the caller is kept, anything odd is replaced). It is in the response header, the error body and every log line.
+- **Logs:** one JSON line per request (method, path without the query, status, time) and per crash (the error type and place, never its message). No bodies, tokens or document text. HTTP client libraries are held to warnings because they log whole addresses.
+- **Stack:** `compose.yaml` runs the API, PostgreSQL 16 with pgvector and Valkey; `docker compose up --build` starts all three. The API does not use the database or Valkey yet.
+- **Checks:** Ruff (lint and format), mypy in strict mode and pytest, in `.github/workflows/api-ci.yml`, which also starts the stack.
+
 ## 10. Database and vectors
 
 UUID keys, UTC timestamps. Full columns are in `files/5_Database_Design.docx`.
@@ -384,16 +394,16 @@ Target WCAG 2.1 AA (NFR-006).
 | D-44 | Books show a file-type icon, not a cover picture, in version 1 (accepted at sign-off; the SRS says "grid of covers") | Covers need the backend to draw page 1 and a new contract field |
 | D-45 | The risk spike is the first backend phase, BE-0 (was P-09). Its code is throwaway, in `spikes/be-0/` | The frontend had to be finished first (D-01) |
 | D-46 | No PyMuPDF (was Q-03). The spike compares `pypdfium2` and `pypdf` | PyMuPDF is AGPL or commercial |
+| D-47 | Backend tools (was P-12, decided 16 December 2026): Valkey instead of Redis, RQ instead of ARQ, `pypdfium2` for PDF text, and a test-only S3 server (moto or SeaweedFS, chosen in BE-4) instead of MinIO | Redis 8 is RSAL, SSPL or AGPL; ARQ gets maintenance fixes only; MinIO is AGPL and archived. `pypdfium2` read 133 pages in 0.5 s against 4.4 s for `pypdf` |
+| D-48 | The database driver is `asyncpg` (Apache-2.0), not `psycopg` (LGPL) (was P-14, decided 16 December 2026) | Needs no licence exception, and the spike used it. The stack list in `CLAUDE.md` is updated to match |
 
 ## 14. Proposals awaiting approval
 
 | ID | Proposal | Why | Needed by |
 | --- | --- | --- | --- |
-| P-10 | Embeddings with `gemini-embedding-2` at 768 dimensions; answers with `gemini-3.5-flash-lite`, tested again on a paid key | Works in the spike; the larger models were too slow or capped at 20 requests a day on the free tier (Q-10) | BE-1 |
+| P-10 | Embeddings with `gemini-embedding-2` at 768 dimensions; answers with `gemini-3.5-flash-lite`, tested again on a paid key | Works in the spike; the larger models were too slow or capped at 20 requests a day on the free tier (Q-10) | BE-6 (BE-1 uses no model) |
 | P-11 | Meaning search is the main search; word search is a second signal; send up to ten passages | Strict check: meaning 10 of 10 at ten passages, word search 5 of 10 | BE-7 |
-| P-12 | Valkey instead of Redis, RQ instead of ARQ, moto or SeaweedFS instead of MinIO, `pypdfium2` for PDF text | Licences and maintenance (Q-17) | BE-1 |
 | P-13 | Real users' files go to a paid Gemini key only; decide who the app is for | The free tier lets Google use and read content; apps for under-18s and unpaid use in Europe are barred (Q-04) | Before real users |
-| P-14 | Database driver: approve psycopg 3 (LGPL), or use asyncpg (Apache-2.0) | The rules say to ask about LGPL | BE-2 |
 
 ## 15. Open questions
 
