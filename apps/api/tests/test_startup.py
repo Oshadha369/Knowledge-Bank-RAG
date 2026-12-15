@@ -1,0 +1,37 @@
+"""Starts the real server command, as a person or Docker would."""
+
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+API = Path(__file__).resolve().parent.parent
+
+
+def start(env_extra: dict[str, str]) -> subprocess.CompletedProcess[str]:
+    env = {k: v for k, v in os.environ.items() if not k.startswith("KB_")}
+    env.update(env_extra)
+    env["PYTHONPATH"] = str(API / "src")
+    return subprocess.run(
+        [sys.executable, "-m", "uvicorn", "--factory", "kb_api.main:create_app", "--port", "0"],
+        cwd=API / "tests",  # not the folder with a real .env, so only the environment counts
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+
+
+def test_the_server_refuses_to_start_without_a_database_address() -> None:
+    done = start({})
+    assert done.returncode != 0
+    assert "KB_DATABASE_URL" in done.stderr
+    assert "Traceback" not in done.stderr
+
+
+def test_the_message_does_not_repeat_the_password() -> None:
+    done = start({"KB_DATABASE_URL": "mysql://user:secret-pass@localhost/db"})
+    assert done.returncode != 0
+    assert "KB_DATABASE_URL" in done.stderr
+    assert "secret-pass" not in done.stderr + done.stdout

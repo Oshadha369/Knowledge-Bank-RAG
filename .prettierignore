@@ -8,6 +8,7 @@ test-results
 packages/api-types/src/schema.d.ts
 apps/web/public/mockServiceWorker.js
 .impeccable
+apps/api/.venv
 spikes/*/.venv
 spikes/*/data
 spikes/*/results
