@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
-import { expect, signedIn, test } from "./support";
+import { animationsDone, expect, signedIn, test } from "./support";
 
 const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21aa"];
 
@@ -63,6 +63,7 @@ test.describe("on a large screen", () => {
     await expect(dialog).toBeVisible();
     await page.keyboard.type("Physics");
     await expect(dialog.getByLabel("Shelf name")).toHaveValue("Physics");
+    await animationsDone(page);
     const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
     expect(results.violations).toEqual([]);
     await page.keyboard.press("Escape");

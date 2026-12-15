@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import type { SampleDoc } from "../src/mocks/sample-docs/content";
 import { buildPdf } from "../src/mocks/sample-docs/pdf-writer";
-import { AXE_TAGS, expect, signedIn, test } from "./support";
+import { animationsDone, AXE_TAGS, expect, signedIn, test } from "./support";
 
 const ECONOMICS = "00000000-0000-4000-8000-000000000011";
 // Cell Biology Notes: the sample library has two highlights, a bookmark and a note for it.
@@ -336,6 +336,7 @@ test("on a phone the tools fit, and marks open over the book", async ({ page }) 
   await page.getByRole("button", { name: "My marks" }).click();
   const sheet = page.getByRole("dialog", { name: "My marks" });
   await expect(sheet.getByText(/Blue, page 2/)).toBeVisible();
+  await animationsDone(page);
   const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
   expect(results.violations).toEqual([]);
   await sheet.getByRole("button", { name: "Go to the blue highlight on page 2" }).click();

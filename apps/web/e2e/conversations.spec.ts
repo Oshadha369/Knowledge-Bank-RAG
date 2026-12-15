@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
-import { AXE_TAGS, expect, signedIn, test } from "./support";
+import { animationsDone, AXE_TAGS, expect, signedIn, test } from "./support";
 
 const ECONOMICS_SHELF = "/shelves/00000000-0000-4000-8000-000000000011";
 
@@ -135,7 +135,7 @@ test("has no accessibility violations in the list and its dialogs", async ({ pag
     const axe = new AxeBuilder({ page }).withTags(AXE_TAGS);
     if (only) axe.include(only);
     // A dialog that is still fading in has faded colors.
-    await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
+    await animationsDone(page);
     expect((await axe.analyze()).violations).toEqual([]);
   };
   await check();
