@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
-import { AXE_TAGS, expect, signedIn, test } from "./support";
+import { animationsDone, AXE_TAGS, expect, signedIn, test } from "./support";
 
 const STUDY = "00000000-0000-4000-8000-000000000013";
 
@@ -142,6 +142,7 @@ test("the window works with the keyboard and has no accessibility violations", a
       text("fine.txt"),
     ]);
   await expect(dialog.getByRole("status")).toContainText("1 of 2 added");
+  await animationsDone(page);
   const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
   expect(results.violations).toEqual([]);
   const targets = dialog.locator("button:visible");
