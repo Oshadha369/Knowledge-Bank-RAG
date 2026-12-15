@@ -51,6 +51,22 @@ export async function signedIn(page: Page): Promise<void> {
   });
 }
 
+/**
+ * Waits for fades and slides to end. A dialog counts as visible while it is still fading in, and a
+ * color check at that moment measures blended colors. Endless animations are skipped, and one that is
+ * cancelled counts as ended.
+ */
+export async function animationsDone(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    await Promise.allSettled(
+      document
+        .getAnimations()
+        .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
+        .map((animation) => animation.finished),
+    );
+  });
+}
+
 export const SAMPLE_EMAIL = "reader@example.com";
 export const SAMPLE_PASSWORD = "reading-room-1";
 export const SAMPLE_CODE = "123456";

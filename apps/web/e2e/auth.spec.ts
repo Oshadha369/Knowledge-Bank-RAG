@@ -65,7 +65,9 @@ test.describe("signing in", () => {
     await signedIn(page);
     await page.goto("/library");
     await expect(page.getByRole("link", { name: /Biology/ }).first()).toBeVisible();
-    await page.evaluate(() => window.__kbMock?.failNext({ status: 401, code: "unauthorized" }));
+    await page.evaluate(() =>
+      window.__kbMock?.failNext({ status: 401, code: "unauthorized", path: "/me" }),
+    );
     await page.getByRole("link", { name: "Your account" }).click();
     await expect(page).toHaveURL(/\/sign-in\?next=%2Faccount&expired=1/);
     await expect(page.getByRole("status")).toContainText(/session ended/i);
