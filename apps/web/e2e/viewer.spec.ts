@@ -41,10 +41,14 @@ async function upload(page: Page, name: string, buffer: Buffer) {
   await dialog.getByRole("button", { name: "Done" }).click();
 }
 
-async function openUploaded(page: Page, bookName: string) {
+async function clickUploaded(page: Page, bookName: string) {
   const card = page.getByRole("listitem").filter({ hasText: bookName });
   await expect(card.getByText("Ready")).toBeVisible();
   await card.getByRole("link", { name: "Open " + bookName }).click();
+}
+
+async function openUploaded(page: Page, bookName: string) {
+  await clickUploaded(page, bookName);
   await expect(page.getByRole("heading", { level: 1, name: bookName })).toBeVisible();
 }
 
@@ -80,6 +84,11 @@ test("a book opens in the same page, with text you can select", async ({ page })
     return selection?.toString().length ?? 0;
   });
   expect(selected).toBeGreaterThan(5);
+
+  // Selecting text brings up the highlight bar over the tools, so put it away before going back.
+  const highlightBar = page.getByRole("toolbar", { name: "Highlight the selected text" });
+  await highlightBar.getByRole("button", { name: "Cancel" }).click();
+  await expect(highlightBar).toBeHidden();
 
   await page.getByRole("link", { name: "Back to Economics" }).click();
   await expect(page).toHaveURL(new RegExp("/shelves/" + ECONOMICS + "$"));
@@ -203,7 +212,8 @@ test("a long book stays quick: only the pages near the screen are drawn", async 
 
 test("a damaged file shows a friendly message and a way out", async ({ page }) => {
   await upload(page, "damaged.pdf", Buffer.from("this is not a real PDF file at all"));
-  await openUploaded(page, "damaged");
+  // Not openUploaded(): the book's heading goes away as soon as the file fails to open.
+  await clickUploaded(page, "damaged");
   const alert = page.getByRole("alert").filter({ hasText: "couldn't open this book" });
   await expect(alert).toBeVisible();
   await expect(alert.getByRole("button", { name: "Try again" })).toBeVisible();

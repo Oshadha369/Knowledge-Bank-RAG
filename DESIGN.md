@@ -382,12 +382,18 @@ Target WCAG 2.1 AA (NFR-006).
 | D-42 | Browser tests run in Chromium, Firefox and WebKit. Firefox leaves the getting-started guide out of one accessibility scan, which crashes it (cause unknown). WebKit tests use a saved temporary profile, because Playwright's throwaway one cannot store files; Firefox and WebKit get longer time limits | NFR-010 |
 | D-43 | The API contract is frozen at 1.0.0 (FE-13). A change needs the owner's approval and a new version, with types, mock and tests changed together | The backend is built to it |
 | D-44 | Books show a file-type icon, not a cover picture, in version 1 (accepted at sign-off; the SRS says "grid of covers") | Covers need the backend to draw page 1 and a new contract field |
+| D-45 | The risk spike is the first backend phase, BE-0 (was P-09). Its code is throwaway, in `spikes/be-0/` | The frontend had to be finished first (D-01) |
+| D-46 | No PyMuPDF (was Q-03). The spike compares `pypdfium2` and `pypdf` | PyMuPDF is AGPL or commercial |
 
 ## 14. Proposals awaiting approval
 
 | ID | Proposal | Why | Needed by |
 | --- | --- | --- | --- |
-| P-09 | Move the risk spike from Phase 0 to the first backend phase (BE-0) | D-01 forbids it earlier; the cost is later discovery of problems | BE-0 |
+| P-10 | Embeddings with `gemini-embedding-2` at 768 dimensions; answers with `gemini-3.5-flash-lite`, tested again on a paid key | Works in the spike; the larger models were too slow or capped at 20 requests a day on the free tier (Q-10) | BE-1 |
+| P-11 | Meaning search is the main search; word search is a second signal; send up to ten passages | Strict check: meaning 10 of 10 at ten passages, word search 5 of 10 | BE-7 |
+| P-12 | Valkey instead of Redis, RQ instead of ARQ, moto or SeaweedFS instead of MinIO, `pypdfium2` for PDF text | Licences and maintenance (Q-17) | BE-1 |
+| P-13 | Real users' files go to a paid Gemini key only; decide who the app is for | The free tier lets Google use and read content; apps for under-18s and unpaid use in Europe are barred (Q-04) | Before real users |
+| P-14 | Database driver: approve psycopg 3 (LGPL), or use asyncpg (Apache-2.0) | The rules say to ask about LGPL | BE-2 |
 
 ## 15. Open questions
 
@@ -400,7 +406,6 @@ Target WCAG 2.1 AA (NFR-006).
 
 | ID | Question | Recommendation |
 | --- | --- | --- |
-| Q-03 | PyMuPDF is AGPL or commercial; using it could oblige us to publish our source | Evaluate `pypdfium2` and `pypdf` (permissive) |
 | Q-04 | NFR-004 says files never train models, but Gemini's unpaid tier may use submitted content to improve products | Check current terms; likely paid tier for real user data. Conflicts with zero budget |
 | Q-09 | Scanned PDFs need a text layer for highlighting | Have OCR produce a searchable PDF |
 | Q-10 | `Prompt.txt` names Gemini 1.5/2.5 and text-embedding-004, which are retired or at risk | Choose current models in BE-0; confirm 768 dimensions |

@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "./support";
+import { animationsDone, expect, test } from "./support";
 
 test.describe("design gallery", () => {
   test.beforeEach(async ({ page }) => {
@@ -32,6 +32,7 @@ test("a dialog opens, traps focus and closes with Escape", async ({ page }) => {
   await page.getByRole("button", { name: "Open dialog" }).click();
   const dialog = page.getByRole("dialog", { name: "Rename shelf" });
   await expect(dialog).toBeVisible();
+  await animationsDone(page);
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
     .analyze();

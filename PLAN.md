@@ -4,11 +4,11 @@ The master roadmap. Decisions (D-), proposals (P-) and questions (Q-) are in [DE
 
 ## 1. Current status
 
-**As of 14 December 2026:** FE-1 to FE-13 accepted; the frontend is signed off. The owner reports that real users are satisfied with it. Book covers: file-type icons are accepted for version 1 (D-44). Not tested: a screen reader, real Edge and Safari, and phones. The API contract is frozen at 1.0.0. There is no backend code.
+**As of 14 December 2026:** FE-1 to FE-13 accepted; the frontend is signed off. The owner reports that real users are satisfied with it. Book covers: file-type icons are accepted for version 1 (D-44). Not tested: a screen reader, real Edge and Safari, and phones. The API contract is frozen at 1.0.0. The owner approved BE-0, the risk spike, on 14 December 2026; it is finished and awaits review (`spikes/be-0/FINDINGS.md`). No other backend phase is approved, and there is no application backend code.
 
 **Decisions recorded 9 December 2026:** specifications approved as baseline (D-17); owner creates the Git/GitHub repository (D-18); CI in FE-1, no deployment without approval (D-19); license policy accepted (D-20).
 
-**Next:** the owner decides whether to approve backend development. Frontend sign-off does not approve it.
+**Next:** the owner reviews the BE-0 findings and decides the open items in DESIGN.md section 14. BE-1 needs its own approval.
 
 Found on the development machine:
 
@@ -98,8 +98,8 @@ Not installed: Storybook (not needed so far). A package arrives in the phase tha
 | FE-11 | Chat history and conversations | Done |
 | FE-12 | Responsive, accessibility and polish | Done |
 | FE-13 | Frontend validation and sign-off | Done |
-| **Backend** | **Locked: needs explicit approval** | |
-| BE-0 | Risk spike | Locked |
+| **Backend** | **Each phase needs explicit approval** | |
+| BE-0 | Risk spike | Awaiting review |
 | BE-1 | Backend foundation | Locked |
 | BE-2 | Database and migrations | Locked |
 | BE-3 | Authentication and authorization | Locked |
@@ -316,7 +316,7 @@ This section is a roadmap. Nothing in it may be started without the owner's expl
 | Deliverables | Findings and recommended changes; chosen models and libraries |
 | Testing | Measured latency and quality on real, messy documents |
 | Acceptance | Each question answered with evidence; contract changes agreed |
-| Status | Locked |
+| Status | Findings written 15 December 2026; awaiting the owner's review (approved 14 December 2026) |
 
 ### BE-1: Backend foundation
 
