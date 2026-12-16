@@ -133,3 +133,13 @@ def test_only_listed_web_addresses_are_allowed(client: TestClient) -> None:
     assert allowed.headers["access-control-allow-origin"] == "http://localhost:3000"
     refused = client.get("/api/v1/health", headers={"Origin": "https://evil.example"})
     assert "access-control-allow-origin" not in refused.headers
+
+
+def test_the_database_pool_is_ready_at_startup_and_closed_at_shutdown(settings: Settings) -> None:
+    # The address points nowhere: starting must not need the database.
+    app = create_app(settings)
+    with TestClient(app):
+        assert app.state.database is not None
+        engine = app.state.database.kw["bind"]
+        assert engine.sync_engine.pool.checkedout() == 0
+    assert engine.sync_engine.pool.checkedout() == 0

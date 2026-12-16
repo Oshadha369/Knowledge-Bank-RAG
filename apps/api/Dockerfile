@@ -11,6 +11,8 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev
 
 COPY src ./src
+COPY alembic.ini ./
+COPY migrations ./migrations
 
 # Not root: a flaw in the app must not own the container.
 RUN useradd --system --no-create-home app
