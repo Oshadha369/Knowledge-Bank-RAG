@@ -4,8 +4,12 @@ version = "0.1.0"
 description = "Knowledge Bank API"
 requires-python = "==3.11.*"
 dependencies = [
+  "alembic>=1.20.1",
+  "asyncpg>=0.32.0",
   "fastapi",
+  "pgvector>=0.5.1",
   "pydantic-settings",
+  "sqlalchemy[asyncio]>=2.1.10",
   "uvicorn",
 ]
 
@@ -29,7 +33,11 @@ src = ["src", "tests"]
 select = ["E", "F", "I", "B", "UP", "S", "SIM", "RUF"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101"]
+# Long lines are SQL text, which reads better whole.
+"tests/**" = ["S101", "E501"]
+"migrations/**" = ["E501"]
+# A one-off measuring tool: the random numbers are test data, not secrets.
+"tools/**" = ["E501", "S311"]
 
 [tool.mypy]
 strict = true

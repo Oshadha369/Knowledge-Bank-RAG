@@ -16,6 +16,21 @@ jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services:
+      # The database tests need a real PostgreSQL with pgvector.
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_PASSWORD: local-only
+        ports:
+          - 15432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      KB_TEST_ADMIN_URL: postgresql://postgres:local-only@127.0.0.1:15432/postgres
     defaults:
       run:
         working-directory: apps/api
@@ -39,6 +54,12 @@ jobs:
       - uses: actions/checkout@v4
       - run: docker compose up -d --build --wait --wait-timeout 120
       - run: curl --fail --silent http://127.0.0.1:8000/api/v1/health
+      - name: The migration ran, and the app role cannot skip row-level security
+        run: |
+          docker compose exec -T db psql -U postgres -d knowledge_bank -tAc \
+            "select count(*) from pg_tables where schemaname='public' and tablename='document_chunks'" | grep -qx 1
+          docker compose exec -T db psql -U postgres -d knowledge_bank -tAc \
+            "select rolsuper or rolbypassrls from pg_roles where rolname='kb_app'" | grep -qx f
       - if: failure()
         run: docker compose logs
       - if: always()
