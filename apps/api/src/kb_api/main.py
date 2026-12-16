@@ -7,6 +7,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from kb_api.config import Settings, get_settings
+from kb_api.db.engine import create_engine, session_factory
 from kb_api.errors import install_error_handlers
 from kb_api.logging_setup import configure_logging
 from kb_api.middleware import RequestIdMiddleware
@@ -21,8 +22,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     configure_logging(settings.log_level)
 
     @asynccontextmanager
-    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-        yield
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        # Opens no connection until a request needs one, so the server starts without a database.
+        engine = create_engine(settings.database_url.get_secret_value())
+        app.state.database = session_factory(engine)
+        try:
+            yield
+        finally:
+            await engine.dispose()
 
     app = FastAPI(
         title="Knowledge Bank API",

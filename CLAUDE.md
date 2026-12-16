@@ -86,7 +86,7 @@ apps/web/src/
   lib/              API client, SSE parser, utilities
   mocks/            MSW handlers, mock store, seed data
 apps/web/e2e/       Playwright tests
-apps/api/           FastAPI (do not create before backend approval)
+apps/api/           FastAPI, built phase by phase from BE-1
 packages/api-types/ generated from the contract; never edited by hand
 packages/config/    shared ESLint, TypeScript and Tailwind config
 contracts/openapi.yaml
@@ -156,7 +156,8 @@ Backend commands, run in `apps/api` with `python -m uv` (uv is not on the PATH h
 | `uv sync` | Install the locked dependencies |
 | `uv run ruff format --check .` and `uv run ruff check .` | Format and lint |
 | `uv run mypy` | Strict type check |
-| `uv run pytest -q -W error` | Tests; a warning fails the run |
+| `uv run pytest -q -W error` | Tests; a warning fails the run. The database tests need `docker compose up -d db` first, and fail (never skip) without it |
+| `uv run alembic upgrade head` | Bring the schema up to date (as the table owner, `KB_MIGRATION_DATABASE_URL`) |
 | `docker compose up --build` (repository root) | Start the API, PostgreSQL and Valkey |
 
 `.github/workflows/api-ci.yml` runs the same checks and starts the stack; keep them in step.

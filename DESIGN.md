@@ -323,9 +323,27 @@ erDiagram
 - Deletes cascade; the API or worker removes the stored files.
 - Alembic manages the schema. Migrations stay compatible with the previous release so a rollback is safe.
 
+### 10.1 What BE-2 built, and where it differs from the specification
+
+The tables, indexes and policies are in `apps/api/migrations/versions/0001_initial_schema.py`, and the matching models in `apps/api/src/kb_api/db/models.py`. A test fails if the two disagree, and another migrates up, down and up again.
+
+| Difference from `files/5_Database_Design.docx` | Why |
+| --- | --- |
+| New table `reading_states` (document, person, last page, zoom, zoom mode) | The contract's reading state (D-25) has no table in the specification |
+| Shelf `color` and `icon` are required | The contract's `Shelf` always has both |
+| Messages have an `incomplete` flag | D-39 |
+| Citations are kept in the message as JSON, with no link to the book | A deleted book leaves answers readable (D-23). The API clears the quote when it deletes the book (BE-4) |
+| `profiles.id` has no link to the sign-in service's users | BE-3 decides how people sign in |
+| No `pgcrypto`; `gen_random_uuid()` is built into PostgreSQL 16 | Fewer extensions |
+| Rows that name a book also name its owner, as a foreign key on the pair | A row cannot point at another person's book, even with the right owner id |
+| Unique shelf name per person ignores capitals; chunk order is unique per book; extra indexes for lists (shelves by position, books and notes by newest, chats by recent use) | Contract rules and cursor lists |
+| Keyword search uses the `english` dictionary | As in the spike; other languages are an open point for BE-6 |
+
+Not done yet: searching book names by part of a word (needs the `pg_trgm` extension), the quota queries, and removing stored files when a book is deleted. Each belongs to the phase that first needs it.
+
 ## 11. Security
 
-- **Ownership:** the user ID comes from the token, never the request body. The API filters by it, and row-level security checks again.
+- **Ownership:** the user ID comes from the token, never the request body. The API filters by it, and row-level security checks again (D-49): the server's database role cannot skip the policies.
 - **Files:** private bucket, short-lived signed URLs, type allow-list. Uploads are never executed or rendered as HTML.
 - **AI:** document text is untrusted; retrieval is limited to the user's data; quotas cap cost.
 - **Web:** CSP, CORS allow-list, sanitized Markdown.
@@ -396,6 +414,8 @@ Target WCAG 2.1 AA (NFR-006).
 | D-46 | No PyMuPDF (was Q-03). The spike compares `pypdfium2` and `pypdf` | PyMuPDF is AGPL or commercial |
 | D-47 | Backend tools (was P-12, decided 16 December 2026): Valkey instead of Redis, RQ instead of ARQ, `pypdfium2` for PDF text, and a test-only S3 server (moto or SeaweedFS, chosen in BE-4) instead of MinIO | Redis 8 is RSAL, SSPL or AGPL; ARQ gets maintenance fixes only; MinIO is AGPL and archived. `pypdfium2` read 133 pages in 0.5 s against 4.4 s for `pypdf` |
 | D-48 | The database driver is `asyncpg` (Apache-2.0), not `psycopg` (LGPL) (was P-14, decided 16 December 2026) | Needs no licence exception, and the spike used it. The stack list in `CLAUDE.md` is updated to match |
+| D-49 | Row-level security (was Q-14, decided 16 December 2026): the server signs in as `kb_app`, a role that is not a superuser and cannot bypass the policies. Each transaction starts by setting `app.user_id` (`user_session()`, from the verified token, local to the transaction), and every policy compares with `app_user_id()`, which is empty when nothing is set, so nothing matches. Every table has a policy, including `profiles` and `ingestion_jobs`; `messages`, `message_mentions` and `ingestion_jobs` are checked through their parent. The owner role runs migrations and is subject to the policies too (`FORCE`). Rows that name a book carry the owner as well, and the pair is a foreign key, so text cannot be attached to another person's book even under one's own id | Supabase's `auth.uid()` is empty over a direct connection, and a privileged role skips policies. Tested as the real role, with a deliberately leaky policy to prove the tests fail. **Limit:** the role can set `app.user_id` itself, so this protects against a missing filter or a bug, not against SQL injection; queries stay parameterised |
+| D-50 | Scale and search settings (was Q-16, decided 16 December 2026): design for about 100 people with up to 20,000 chunks each (2 million vectors). One person's search keeps the `user_id` index, so PostgreSQL may search that person's rows exactly. When it uses the vector index instead, set `hnsw.ef_search = 100` and `hnsw.iterative_scan = relaxed_order` for the search transaction | Measured (`apps/api/tools/filtered_recall.py`, 100 people with 1,000 chunks each): with the vector index alone and PostgreSQL's default settings, a person with 1% of the rows got only 68.7% of the right passages; `ef_search = 100`, or 100 with iterative scan, gave 100%; iterative scan alone gave 92.9%. With the `user_id` index available, every setting gave 100% in about 6 ms. **Not tested:** 2 million vectors, and real documents (the test text was made up, and each person's topics were distinct, which flatters the vector index). BE-7 repeats the check on real books |
 
 ## 14. Proposals awaiting approval
 
@@ -420,8 +440,6 @@ Target WCAG 2.1 AA (NFR-006).
 | Q-09 | Scanned PDFs need a text layer for highlighting | Have OCR produce a searchable PDF |
 | Q-10 | `Prompt.txt` names Gemini 1.5/2.5 and text-embedding-004, which are retired or at risk | Choose current models in BE-0; confirm 768 dimensions |
 | Q-13 | Answers must be schema-validated JSON and also stream as text; partial JSON is not displayable | Stream text with source markers; validate citations at the end |
-| Q-14 | Row-level security uses `auth.uid()`, which is empty over a direct SQLAlchemy connection, and a privileged role skips the policies | Non-privileged role; set user claims per transaction; test it. Also add policies for `profiles` and `ingestion_jobs`, which the policy list omits |
 | Q-15 | Tokens are in "HTTP-only cookies or Supabase storage", but JavaScript cannot read HTTP-only cookies to send a Bearer header | Supabase's managed session plus strict CSP |
-| Q-16 | NFR-008 (1,000 users × 100,000 chunks) is 100 million vectors, far beyond a free tier; filtered HNSW search can also miss results | Set a realistic target; test filtered recall |
 | Q-17 | ARQ/RQ, Redis and the local S3 emulator (MinIO) need license and maintenance checks; PostgreSQL 16 needs an availability check | Verify in BE-0 |
 | Q-18 | Evaluation threshold: 100% in `Prompt.txt`, 85% in the SRS | Use 85% |

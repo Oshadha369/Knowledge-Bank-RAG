@@ -8,11 +8,13 @@ services:
     environment:
       POSTGRES_PASSWORD: local-only
       POSTGRES_DB: knowledge_bank
+      KB_APP_PASSWORD: local-only-app
+    volumes:
+      - ./docker/postgres/init-roles.sh:/docker-entrypoint-initdb.d/01-roles.sh:ro
+      - db-data:/var/lib/postgresql/data
     ports:
       # Port 5432 can clash with a database already on the machine; 55432 is reserved by Windows.
       - "127.0.0.1:15432:5432"
-    volumes:
-      - db-data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d knowledge_bank"]
       interval: 5s
@@ -29,15 +31,26 @@ services:
       timeout: 3s
       retries: 10
 
-  api:
+  migrate:
+    # Brings the schema up to date as the owner, then stops. The API starts after it.
     build: apps/api
+    command: ["/app/.venv/bin/alembic", "upgrade", "head"]
     depends_on:
       db:
         condition: service_healthy
+    environment:
+      KB_DATABASE_URL: postgresql://kb_app:local-only-app@db:5432/knowledge_bank
+      KB_MIGRATION_DATABASE_URL: postgresql://postgres:local-only@db:5432/knowledge_bank
+
+  api:
+    build: apps/api
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
       cache:
         condition: service_healthy
     environment:
-      KB_DATABASE_URL: postgresql://postgres:local-only@db:5432/knowledge_bank
+      KB_DATABASE_URL: postgresql://kb_app:local-only-app@db:5432/knowledge_bank
       KB_CORS_ORIGINS: http://localhost:3000
       KB_LOG_LEVEL: info
     ports:

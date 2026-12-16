@@ -4,11 +4,11 @@ The master roadmap. Decisions (D-), proposals (P-) and questions (Q-) are in [DE
 
 ## 1. Current status
 
-**As of 14 December 2026:** FE-1 to FE-13 accepted; the frontend is signed off. The owner reports that real users are satisfied with it. Book covers: file-type icons are accepted for version 1 (D-44). Not tested: a screen reader, real Edge and Safari, and phones. The API contract is frozen at 1.0.0. The owner approved BE-0, the risk spike, on 14 December 2026 (`spikes/be-0/FINDINGS.md`), and BE-1 on 16 December 2026, choosing `asyncpg` and Valkey, RQ and `pypdfium2` (D-47, D-48). BE-1 is finished and awaits review. No other backend phase is approved.
+**As of 14 December 2026:** FE-1 to FE-13 accepted; the frontend is signed off. The owner reports that real users are satisfied with it. Book covers: file-type icons are accepted for version 1 (D-44). Not tested: a screen reader, real Edge and Safari, and phones. The API contract is frozen at 1.0.0. The owner approved BE-0, the risk spike, on 14 December 2026 (`spikes/be-0/FINDINGS.md`), and BE-1 on 16 December 2026, choosing `asyncpg` and Valkey, RQ and `pypdfium2` (D-47, D-48). BE-1 is merged and awaits the owner's acceptance. BE-2 was approved on 16 December 2026, with the recommendations for Q-14 and Q-16 (D-49, D-50); it is finished and awaits review. No other backend phase is approved.
 
 **Decisions recorded 9 December 2026:** specifications approved as baseline (D-17); owner creates the Git/GitHub repository (D-18); CI in FE-1, no deployment without approval (D-19); license policy accepted (D-20).
 
-**Next:** the owner reviews BE-1. Still open from BE-0: P-10, P-11 and P-13 and Q-04 (DESIGN.md sections 14 and 15); they are needed from BE-6 and before real users. BE-2 needs its own approval.
+**Next:** the owner reviews BE-2. Still open from BE-0: P-10, P-11 and P-13 and Q-04 (DESIGN.md sections 14 and 15); they are needed from BE-6 and before real users. BE-3 needs its own approval.
 
 Found on the development machine:
 
@@ -77,12 +77,13 @@ Installed in FE-10:
 | --- | --- |
 | react-markdown 10.1.0 | Shows answers written in Markdown, without raw HTML (MIT) |
 
-Installed in BE-1 (`apps/api`, all MIT, BSD or Apache-2.0; `uv.lock` pins the rest):
+Installed in BE-1 and BE-2 (`apps/api`, all MIT, BSD or Apache-2.0; `uv.lock` pins the rest):
 
 | Package | Purpose |
 | --- | --- |
 | fastapi, uvicorn | The web framework and its server (MIT, BSD) |
 | pydantic-settings | Settings read from the environment (MIT) |
+| sqlalchemy (with asyncio), alembic, asyncpg, pgvector | The tables, the migrations, the database driver and the vector column type (MIT, MIT, Apache-2.0, MIT). `greenlet` and `mako` come with them (MIT and PSF-2.0, MIT) |
 | ruff, mypy, pytest, httpx2 (dev) | Lint and format, types, tests, and the client the tests send requests with (MIT, MIT, MIT, BSD) |
 
 Not installed: Storybook (not needed so far). A package arrives in the phase that needs it.
@@ -108,8 +109,8 @@ Not installed: Storybook (not needed so far). A package arrives in the phase tha
 | FE-13 | Frontend validation and sign-off | Done |
 | **Backend** | **Each phase needs explicit approval** | |
 | BE-0 | Risk spike | Findings reviewed; P-10, P-11, P-13 and Q-04 still open |
-| BE-1 | Backend foundation | Awaiting review |
-| BE-2 | Database and migrations | Locked |
+| BE-1 | Backend foundation | Merged; awaiting acceptance |
+| BE-2 | Database and migrations | Awaiting review |
 | BE-3 | Authentication and authorization | Locked |
 | BE-4 | Shelf, document and storage APIs | Locked |
 | BE-5 | Ingestion and processing | Locked |
@@ -336,7 +337,7 @@ This section is a roadmap. Nothing in it may be started without the owner's expl
 | Deliverables | `apps/api` running locally with Swagger |
 | Testing | pytest, Ruff, mypy; startup fails on missing configuration |
 | Acceptance | One command starts the stack; CI is green |
-| Status | Built 16 December 2026 (approved the same day); awaiting the owner's review |
+| Status | Built and merged 16 December 2026; awaiting the owner's acceptance |
 
 ### BE-2: Database and migrations
 
@@ -344,11 +345,11 @@ This section is a roadmap. Nothing in it may be started without the owner's expl
 | --- | --- |
 | Objectives | A safe, versioned schema |
 | Scope | SQLAlchemy models; Alembic migrations; pgvector; indexes; row-level security |
-| Dependencies | BE-1; Q-14, Q-16 |
+| Dependencies | BE-1; Q-14 and Q-16 (decided: D-49, D-50) |
 | Deliverables | Full schema, including the fields FE-2 added to the contract (D-25) |
 | Testing | Migrate up and down on a pgvector container; policy tests with the real application role |
 | Acceptance | Cross-user access fails at database level |
-| Status | Locked |
+| Status | Built 16 December 2026 (approved the same day); awaiting the owner's review |
 
 ### BE-3: Authentication and authorization
 
@@ -404,7 +405,7 @@ This section is a roadmap. Nothing in it may be started without the owner's expl
 | --- | --- |
 | Objectives | Find the right passages and ground the answer |
 | Scope | Hybrid search; fusion; mention filter; question rewriting; prompt; citations; not-found handling; evaluation set |
-| Dependencies | BE-6; Q-13, Q-16, Q-18; test questions from the owner |
+| Dependencies | BE-6; Q-13, Q-18; D-50 (repeat the filtered-search check on real books); test questions from the owner |
 | Deliverables | RAG service; evaluation suite in CI |
 | Testing | Recall and citation accuracy; unanswerable questions; prompt injection; cross-user retrieval |
 | Acceptance | At least 85% on agreed measures (NFR-012); mentions never leak other documents |

@@ -20,14 +20,20 @@ class Settings(BaseSettings):
 
     # A secret type keeps the password out of logs and error messages.
     database_url: SecretStr
+    # Migrations run as the owner of the tables. The server itself must not (DESIGN.md section 10).
+    migration_database_url: SecretStr | None = None
+    # The role the server signs in as. The migrations give it its rights.
+    app_role: str = Field(default="kb_app", pattern=r"^[a-z_][a-z0-9_]{0,62}$")
     cors_origins: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: ["http://localhost:3000"]
     )
     log_level: Literal["debug", "info", "warning", "error"] = "info"
 
-    @field_validator("database_url")
+    @field_validator("database_url", "migration_database_url")
     @classmethod
-    def _is_postgres(cls, value: SecretStr) -> SecretStr:
+    def _is_postgres(cls, value: SecretStr | None) -> SecretStr | None:
+        if value is None:
+            return value
         try:
             PostgresDsn(value.get_secret_value())
         except ValueError:
