@@ -3,28 +3,32 @@ passages and PDF, so a retry never doubles anything.
 
 Steps: take the stored file, make the PDF the viewer shows (a PDF is shown as it is; anything else
 is converted), read the text of every page, cut it into passages that stay inside one page, and
-save them. Failures that trying again cannot fix end the book as `failed` with a plain-language
-reason and keep the original; failures outside the book (storage, database) are retried.
+save them; then give each passage its vector (`embedding.py`) and only then mark the book ready,
+so "ready" means it can be searched. Failures that trying again cannot fix end the book as
+`failed` with a plain-language reason and keep the original; failures outside the book (storage,
+database, the embedding model being busy) are retried, and a retry skips what is already saved.
 """
 
 import logging
+import time
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from uuid import UUID
 
 from sqlalchemy import delete, func, insert, select, update
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from kb_api.config import Settings
 from kb_api.db.engine import user_session
 from kb_api.db.models import Document, DocumentChunk, IngestionJob
+from kb_api.embeddings import ProviderBusy, ProviderRejected
 from kb_api.ingestion import office, pdf
 from kb_api.ingestion.chunking import chunk_pages
-from kb_api.ingestion.convert import Converter
+from kb_api.ingestion.embedding import embed_pending, job_deadline
 from kb_api.ingestion.errors import Transient, Unreadable
+from kb_api.ingestion.runtime import Runtime
 from kb_api.library.cleanup import view_key
 from kb_api.library.file_types import KINDS
-from kb_api.storage import ObjectStore, StorageUnavailable
+from kb_api.storage import StorageUnavailable
 
 log = logging.getLogger("kb_api.ingestion")
 
@@ -37,17 +41,15 @@ TOOK_TOO_LONG = (
     "Reading this book took too long or needed too much memory. Please try again, "
     "or upload a smaller file. Your original file is kept."
 )
+EMBED_BUSY = (
+    "We couldn't finish getting this book ready for questions because the helper is busy. "
+    "Please try again in a moment."
+)
+EMBED_FAILED = (
+    "We couldn't get this book ready for questions. Your original file is kept. "
+    "Please try again later."
+)
 INSERT_BATCH = 500
-
-
-@dataclass(frozen=True)
-class Runtime:
-    """What reading a book needs from the outside world."""
-
-    factory: async_sessionmaker[AsyncSession]
-    store: ObjectStore
-    converter: Converter
-    settings: Settings
 
 
 @dataclass(frozen=True)
@@ -55,33 +57,64 @@ class _Book:
     storage_key: str
     extension: str
     mime_type: str
+    name: str
+    saved: bool  # an earlier try already saved the passages: only the vectors are missing
 
 
 async def process_document(
     runtime: Runtime, user_id: UUID, document_id: UUID, *, last_attempt: bool
 ) -> None:
     """Reads the book. Raises Transient for a problem worth another try, unless this is the last."""
+    started = time.monotonic()
     book = await _begin(runtime, user_id, document_id)
     if book is None:
         return  # deleted, or already finished by an earlier run
-    made_view = False
-    try:
-        pages, shown_key, made_view = await _read(runtime, user_id, document_id, book)
-    except Unreadable as problem:
-        await _fail(runtime, user_id, document_id, problem.message, internal="unreadable")
-        return
-    except (Transient, StorageUnavailable) as problem:
-        if not last_attempt:
-            raise Transient(type(problem).__name__) from None
-        await _fail(runtime, user_id, document_id, STORAGE_PROBLEM, internal=type(problem).__name__)
-        return
-    kept = await _save(runtime, user_id, document_id, pages, shown_key)
-    if not kept and made_view:
-        # The book was deleted while it was being read: do not leave its PDF behind.
+    if not book.saved:
+        made_view = False
         try:
-            await runtime.store.delete([shown_key])
-        except StorageUnavailable:
-            log.warning("could not remove the PDF of a deleted book")
+            pages, shown_key, made_view = await _read(runtime, user_id, document_id, book)
+        except Unreadable as problem:
+            await _fail(runtime, user_id, document_id, problem.message, internal="unreadable")
+            return
+        except (Transient, StorageUnavailable) as problem:
+            await _retry_or_fail(
+                runtime, user_id, document_id, problem, STORAGE_PROBLEM, last_attempt
+            )
+            return
+        kept = await _save(runtime, user_id, document_id, pages, shown_key)
+        if not kept:
+            if made_view:
+                # The book was deleted while it was being read: do not leave its PDF behind.
+                try:
+                    await runtime.store.delete([shown_key])
+                except StorageUnavailable:
+                    log.warning("could not remove the PDF of a deleted book")
+            return
+    try:
+        await embed_pending(
+            runtime, user_id, document_id, book.name, deadline=job_deadline(runtime, started)
+        )
+    except ProviderBusy as problem:
+        await _retry_or_fail(runtime, user_id, document_id, problem, EMBED_BUSY, last_attempt)
+        return
+    except ProviderRejected:
+        await _fail(runtime, user_id, document_id, EMBED_FAILED, internal="embedding_rejected")
+        return
+    await _finish(runtime, user_id, document_id)
+
+
+async def _retry_or_fail(
+    runtime: Runtime,
+    user_id: UUID,
+    document_id: UUID,
+    problem: Exception,
+    message: str,
+    last_attempt: bool,
+) -> None:
+    """A problem outside the book: try again later, and end the book only on the last try."""
+    if not last_attempt:
+        raise Transient(type(problem).__name__) from None
+    await _fail(runtime, user_id, document_id, message, internal=type(problem).__name__)
 
 
 async def fail_document(
@@ -102,7 +135,8 @@ async def _begin(runtime: Runtime, user_id: UUID, document_id: UUID) -> _Book | 
         job.attempts = min(3, job.attempts + 1)
         job.started_at = datetime.now(UTC)
         extension = row.original_filename.rsplit(".", 1)[-1].lower()
-        return _Book(row.storage_key, extension, row.mime_type)
+        saved = row.page_count is not None and row.pdf_storage_key is not None
+        return _Book(row.storage_key, extension, row.mime_type, row.name, saved)
 
 
 async def _open_job(db: AsyncSession, document_id: UUID) -> IngestionJob:
@@ -182,13 +216,24 @@ async def _save(
                     for offset, chunk in enumerate(chunks[start : start + INSERT_BATCH])
                 ],
             )
-        row.status = "ready"
-        row.error_message = None
+        # Still "processing": the book is ready once its passages have vectors.
         row.page_count = len(pages)
         row.pdf_storage_key = shown_key
         row.updated_at = func.now()
-        await _finish_job(db, document_id, "succeeded", None)
         return True
+
+
+async def _finish(runtime: Runtime, user_id: UUID, document_id: UUID) -> None:
+    async with user_session(runtime.factory, user_id) as db:
+        row = (
+            await db.execute(select(Document).where(Document.id == document_id).with_for_update())
+        ).scalar_one_or_none()
+        if row is None or row.status != "processing":
+            return
+        row.status = "ready"
+        row.error_message = None
+        row.updated_at = func.now()
+        await _finish_job(db, document_id, "succeeded", None)
 
 
 async def _fail(

@@ -47,7 +47,7 @@ This is the agreed baseline. PLAN.md section 1 records what is installed. Do not
 
 **Frontend:** Next.js (App Router), React, TypeScript (strict); Tailwind CSS, shadcn/ui (Radix), Lucide; TanStack Query; Zustand; React Hook Form + Zod; PDF.js via react-pdf with a custom highlight layer; fetch + SSE parser; MSW + OpenAPI-generated types; Vitest, Testing Library, Playwright, axe-core; Storybook optional.
 
-**Backend (approved one phase at a time; BE-0 to BE-5 so far):** Python 3.11, FastAPI, Pydantic v2, Uvicorn; SQLAlchemy 2 (async) on `asyncpg` (not psycopg, D-48), pgvector-python, Alembic. The specifications add Supabase (PostgreSQL + Auth), Cloudflare R2, Redis and Google Gemini; DESIGN.md D-47 swaps Redis for Valkey and ARQ for RQ.
+**Backend (approved one phase at a time; BE-0 to BE-6 so far):** Python 3.11, FastAPI, Pydantic v2, Uvicorn; SQLAlchemy 2 (async) on `asyncpg` (not psycopg, D-48), pgvector-python, Alembic. The specifications add Supabase (PostgreSQL + Auth), Cloudflare R2, Redis and Google Gemini; DESIGN.md D-47 swaps Redis for Valkey and ARQ for RQ.
 
 **Tooling:** pnpm workspaces + Turborepo, GitHub Actions.
 
@@ -159,6 +159,7 @@ Backend commands, run in `apps/api` with `python -m uv` (uv is not on the PATH h
 | `uv run pytest -q -W error` | Tests; a warning fails the run. The database and request-limit tests need `docker compose up -d db cache` first, and fail (never skip) without it |
 | `uv run alembic upgrade head` | Bring the schema up to date (as the table owner, `KB_MIGRATION_DATABASE_URL`) |
 | `docker compose up --build` (repository root) | Start the API, the worker (BE-5), PostgreSQL, Valkey and a local file store |
+| `PYTHONPATH=src python -m uv run python -m kb_api.ingestion.reembed --dry-run` (in `apps/api`, with the `KB_` settings and `KB_MIGRATION_DATABASE_URL` set) | Count books whose vectors come from another model; without `--dry-run` it queues them (BE-6) |
 | `docker compose run --rm worker-test` (repository root) | The tests that need the real LibreOffice (marked `libreoffice`, skipped by default, Linux only). LibreOffice is MPL-2.0 and lives only in the worker image |
 
 `.github/workflows/api-ci.yml` runs the same checks and starts the stack; keep them in step.

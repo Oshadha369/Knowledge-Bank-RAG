@@ -70,6 +70,9 @@ and names it. See [.env.example](.env.example).
 | `KB_MAX_PAGES`, `KB_MAX_TEXT_CHARS` | Most pages (default 1000) and characters of text (default 5,000,000) a book may have; a bigger one fails with a plain message |
 | `KB_CONVERT_TIMEOUT_SECONDS`, `KB_JOB_TIMEOUT_SECONDS` | Seconds LibreOffice may take on one file (default 120) and a whole reading job may take (default 300) |
 | `KB_SOFFICE_PATH` | Where LibreOffice is. Default `soffice`; only the worker image has it |
+| `KB_EMBEDDING_PROVIDER` | `fake` (a stand-in with no meanings, for development and tests) or `gemini`. Required: there is no default, so a real site never runs on the stand-in by accident |
+| `KB_GEMINI_API_KEY`, `KB_EMBEDDING_MODEL` | The Gemini key (required for `gemini`, never committed) and the model, default `gemini-embedding-2` |
+| `KB_EMBEDDING_BATCH_SIZE`, `KB_EMBEDDING_CONCURRENCY`, `KB_EMBEDDING_RETRIES`, `KB_EMBEDDING_TIMEOUT_SECONDS` | Passages per round (20), requests at once (4), times a busy model is waited for (4), seconds for one answer (30) |
 | `KB_LOG_LEVEL` | `debug`, `info`, `warning` or `error` |
 
 ## Sign-in and who is calling
@@ -110,7 +113,12 @@ too big, too slow) fails with a plain reason and keeps its original. The code is
 - The tests for the real LibreOffice are marked `libreoffice` and skipped by default. Run them in
   the worker image: `docker compose run --rm worker-test`. The shell-script stand-ins for LibreOffice
   in `tests/ingestion/test_convert.py` need Linux and run there too.
-- Reading is not embedding: passages are saved without vectors until BE-6.
+- A book is `ready` only after every passage has its vector (`embedding.py`), so ready means
+  searchable. If the model is busy, the worker waits and tries again; a retry skips what is done.
+- After changing the model, run `PYTHONPATH=src python -m uv run python -m kb_api.ingestion.reembed`
+  in `apps/api` (add `--dry-run` to count first). It queues each book with older vectors; the old vectors stay until the new ones are saved.
+  It needs `KB_MIGRATION_DATABASE_URL`, a role that can see every person's books (Supabase's
+  `postgres` role can).
 
 `docker compose up` also starts SeaweedFS as a local stand-in for R2, and a one-off container that
 makes its bucket. The tests do not use it: they keep files in memory.
