@@ -4,8 +4,10 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { setAuthAdapter } from "@/lib/auth/adapter";
 import { loadSession } from "@/lib/auth/session-store";
-import { isMockMode } from "@/lib/env";
+import { createAuthClient, createSupabaseAuthAdapter } from "@/lib/auth/supabase-adapter";
+import { env, isMockMode } from "@/lib/env";
 import { makeQueryClient } from "@/lib/query/query-client";
 
 /**
@@ -31,9 +33,23 @@ function MockGate({ children }: { children: ReactNode }) {
   return ready ? children : null;
 }
 
+let realAdapterStarted = false;
+
 /** Reads the saved sign-in once, after the mock (if any) has set up its sign-in system. */
 function SessionLoader() {
   useEffect(() => {
+    if (!isMockMode) {
+      // Real mode: sign in with Supabase. Without its settings the sign-in screens say it is unavailable.
+      const {
+        NEXT_PUBLIC_SUPABASE_URL: url,
+        NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: publishableKey,
+      } = env;
+      if (url && publishableKey && !realAdapterStarted) {
+        // Once only: two clients on the same storage would fight over the saved session.
+        realAdapterStarted = true;
+        setAuthAdapter(createSupabaseAuthAdapter(createAuthClient({ url, publishableKey })));
+      }
+    }
     void loadSession();
   }, []);
   return null;

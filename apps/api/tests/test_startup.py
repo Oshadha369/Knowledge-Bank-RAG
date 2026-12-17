@@ -26,12 +26,19 @@ def start(env_extra: dict[str, str]) -> subprocess.CompletedProcess[str]:
 def test_the_server_refuses_to_start_without_a_database_address() -> None:
     done = start({})
     assert done.returncode != 0
-    assert "KB_DATABASE_URL" in done.stderr
+    for name in ("KB_DATABASE_URL", "KB_SUPABASE_URL", "KB_VALKEY_URL"):
+        assert name in done.stderr
     assert "Traceback" not in done.stderr
 
 
 def test_the_message_does_not_repeat_the_password() -> None:
-    done = start({"KB_DATABASE_URL": "mysql://user:secret-pass@localhost/db"})
+    done = start(
+        {
+            "KB_DATABASE_URL": "mysql://user:secret-pass@localhost/db",
+            "KB_SUPABASE_URL": "https://abc.supabase.co",
+            "KB_VALKEY_URL": "valkey://localhost:6379/0",
+        }
+    )
     assert done.returncode != 0
     assert "KB_DATABASE_URL" in done.stderr
     assert "secret-pass" not in done.stderr + done.stdout

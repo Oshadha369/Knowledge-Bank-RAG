@@ -105,7 +105,7 @@ async def main() -> None:
     await admin.close()
     url = ADMIN.rsplit("/", 1)[0] + "/" + name
     try:
-        from tests.db.conftest import Database, migrate  # the same migrations the server uses
+        from tests.conftest import Database, migrate  # the same migrations the server uses
 
         owner = await asyncpg.connect(ADMIN)
         await owner.execute(f"CREATE ROLE {role} NOLOGIN")
