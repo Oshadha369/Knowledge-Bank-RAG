@@ -31,6 +31,37 @@ services:
       timeout: 3s
       retries: 10
 
+  storage:
+    # A local stand-in for Cloudflare R2: SeaweedFS speaks the same S3 protocol. The keys below are
+    # for this machine only. Browsers upload straight to it on port 8333.
+    image: chrislusf/seaweedfs@sha256:f26673b1a6c7545d8b68f70513ebe07b71d2c5d1173357039e5b679bcb5ea168
+    command: ["server", "-dir=/data", "-s3", "-s3.config=/etc/seaweedfs/s3.json", "-s3.port=8333"]
+    volumes:
+      - ./docker/seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro
+      - storage-data:/data
+    ports:
+      - "127.0.0.1:8333:8333"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8333/status || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  storage-setup:
+    # Makes the bucket if it is not there yet, then stops.
+    image: chrislusf/seaweedfs@sha256:f26673b1a6c7545d8b68f70513ebe07b71d2c5d1173357039e5b679bcb5ea168
+    depends_on:
+      storage:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        if echo "s3.bucket.list" | weed shell -master=storage:9333 | grep -q knowledge-bank-files; then
+          echo "bucket already exists"
+        else
+          echo "s3.bucket.create -name knowledge-bank-files" | weed shell -master=storage:9333
+        fi
+
   migrate:
     # Brings the schema up to date as the owner, then stops. The API starts after it.
     build: apps/api
@@ -44,6 +75,12 @@ services:
       # The migration reads every setting, though it only needs the database ones.
       KB_SUPABASE_URL: ${KB_SUPABASE_URL:-https://your-project.supabase.co}
       KB_VALKEY_URL: valkey://cache:6379/0
+      KB_STORAGE_BUCKET: knowledge-bank-files
+      KB_STORAGE_ACCESS_KEY_ID: local-access-key
+      KB_STORAGE_SECRET_ACCESS_KEY: local-secret-key
+      KB_STORAGE_ENDPOINT: http://storage:8333
+      KB_STORAGE_PUBLIC_ENDPOINT: http://localhost:8333
+      KB_STORAGE_REGION: us-east-1
 
   api:
     build: apps/api
@@ -52,12 +89,20 @@ services:
         condition: service_completed_successfully
       cache:
         condition: service_healthy
+      storage-setup:
+        condition: service_completed_successfully
     environment:
       KB_DATABASE_URL: postgresql://kb_app:local-only-app@db:5432/knowledge_bank
       # Your Supabase project, from a git-ignored .env file next to this one or from the shell. With
       # the placeholder the stack starts, but nobody can sign in.
       KB_SUPABASE_URL: ${KB_SUPABASE_URL:-https://your-project.supabase.co}
       KB_VALKEY_URL: valkey://cache:6379/0
+      KB_STORAGE_BUCKET: knowledge-bank-files
+      KB_STORAGE_ACCESS_KEY_ID: local-access-key
+      KB_STORAGE_SECRET_ACCESS_KEY: local-secret-key
+      KB_STORAGE_ENDPOINT: http://storage:8333
+      KB_STORAGE_PUBLIC_ENDPOINT: http://localhost:8333
+      KB_STORAGE_REGION: us-east-1
       KB_CORS_ORIGINS: http://localhost:3000
       KB_LOG_LEVEL: info
     ports:
@@ -65,3 +110,4 @@ services:
 
 volumes:
   db-data:
+  storage-data:
