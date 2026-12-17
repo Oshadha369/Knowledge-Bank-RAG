@@ -20,8 +20,9 @@ def async_url(url: str) -> str:
 
 
 def create_engine(url: str) -> AsyncEngine:
+    # hide_parameters: a failed insert must not copy a person's text into an error or a log.
     # The pool opens connections only when first used, so starting the server needs no database.
-    return create_async_engine(async_url(url), pool_pre_ping=True)
+    return create_async_engine(async_url(url), pool_pre_ping=True, hide_parameters=True)
 
 
 def session_factory(engine: AsyncEngine) -> async_sessionmaker[AsyncSession]:

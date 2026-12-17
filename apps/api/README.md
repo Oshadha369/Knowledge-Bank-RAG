@@ -67,6 +67,9 @@ and names it. See [.env.example](.env.example).
 | `KB_STORAGE_REGION` | `auto` for R2. Default `auto` |
 | `KB_MAX_FILE_BYTES`, `KB_STORAGE_QUOTA_BYTES` | Largest file (default 50 MB) and most storage per person (default 1 GB) |
 | `KB_UPLOAD_URL_SECONDS`, `KB_VIEW_URL_SECONDS` | How long an upload link (default 600) and a view or download link (default 300) work |
+| `KB_MAX_PAGES`, `KB_MAX_TEXT_CHARS` | Most pages (default 1000) and characters of text (default 5,000,000) a book may have; a bigger one fails with a plain message |
+| `KB_CONVERT_TIMEOUT_SECONDS`, `KB_JOB_TIMEOUT_SECONDS` | Seconds LibreOffice may take on one file (default 120) and a whole reading job may take (default 300) |
+| `KB_SOFFICE_PATH` | Where LibreOffice is. Default `soffice`; only the worker image has it |
 | `KB_LOG_LEVEL` | `debug`, `info`, `warning` or `error` |
 
 ## Sign-in and who is calling
@@ -91,8 +94,23 @@ server. The server checks the stored file's size and first bytes against what wa
 person's space is reserved when the link is made and given back when the book is deleted.
 
 Deleting a book or shelf removes the files first, then the rows, so a storage failure leaves
-everything in place and trying again finishes the job. Reading the book (pages, text, search) is
-BE-5: until then `library/ingestion_stub.py` only marks a book ready.
+everything in place and trying again finishes the job.
+
+## Reading books (the worker)
+
+After `complete`, the API queues a job (RQ on Valkey) and the worker, a separate process, reads the
+book: a PDF directly with `pypdfium2`; Word, Excel, PowerPoint, text and Markdown are first turned
+into a PDF by LibreOffice, kept as `view.pdf` next to the original. The text is cut into passages
+that never cross a page, so a citation's page is right. A book that cannot be read (damaged, a scan,
+too big, too slow) fails with a plain reason and keeps its original. The code is in
+`src/kb_api/ingestion/`; `pipeline.py` is the place to start.
+
+- Start it with `docker compose up --build` (service `worker`) or, with LibreOffice installed,
+  `python -m kb_api.ingestion.worker`. The API image does not contain LibreOffice.
+- The tests for the real LibreOffice are marked `libreoffice` and skipped by default. Run them in
+  the worker image: `docker compose run --rm worker-test`. The shell-script stand-ins for LibreOffice
+  in `tests/ingestion/test_convert.py` need Linux and run there too.
+- Reading is not embedding: passages are saved without vectors until BE-6.
 
 `docker compose up` also starts SeaweedFS as a local stand-in for R2, and a one-off container that
 makes its bucket. The tests do not use it: they keep files in memory.
