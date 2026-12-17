@@ -5,7 +5,9 @@ would be left behind with nothing pointing to them. This way a failure leaves th
 and trying again finishes the job (deleting a file that is already gone is not an error).
 """
 
-from sqlalchemy import ColumnElement, delete, func, select, update
+from uuid import UUID
+
+from sqlalchemy import ColumnElement, delete, func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from kb_api.db.models import Document, Profile
@@ -61,6 +63,7 @@ async def remove_documents(db: AsyncSession, store: ObjectStore, where: ColumnEl
     except StorageUnavailable:
         raise STORAGE_DOWN from None
     ids = [row.id for row in rows]
+    await forget_quotes(db, ids)
     await db.execute(delete(Document).where(Document.id.in_(ids)))
     freed = sum(int(row.size_bytes) for row in rows)
     await release_storage(db, freed)
@@ -72,4 +75,24 @@ async def release_storage(db: AsyncSession, size: int) -> None:
         update(Profile)
         .where(Profile.id == func.app_user_id())
         .values(storage_used_bytes=func.greatest(0, Profile.storage_used_bytes - size))
+    )
+
+
+async def forget_quotes(db: AsyncSession, ids: list[UUID]) -> None:
+    """Empties the quote of every saved citation of these books (D-23): the answers stay readable,
+    but the text of a deleted book does not stay in the database."""
+    await db.execute(
+        text(
+            """
+            UPDATE messages SET citations = (
+              SELECT jsonb_agg(
+                CASE WHEN c->>'document_id' = ANY(CAST(:ids AS text[]))
+                     THEN jsonb_set(c, '{quote}', 'null'::jsonb) ELSE c END ORDER BY n)
+              FROM jsonb_array_elements(citations) WITH ORDINALITY AS t(c, n))
+            WHERE jsonb_typeof(citations) = 'array' AND EXISTS (
+              SELECT 1 FROM jsonb_array_elements(citations) AS e(c)
+              WHERE e.c->>'document_id' = ANY(CAST(:ids AS text[])))
+            """  # nosemgrep: fixed text, the ids are bound
+        ),
+        {"ids": [str(i) for i in ids]},
     )
