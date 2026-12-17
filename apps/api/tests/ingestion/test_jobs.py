@@ -9,6 +9,7 @@ import anyio
 import pytest
 from redis import Redis
 from rq import Queue, SimpleWorker
+from rq.timeouts import TimerDeathPenalty
 
 from kb_api.db.engine import create_engine, session_factory
 from kb_api.ingestion import jobs
@@ -59,7 +60,10 @@ def use_runtime(monkeypatch: pytest.MonkeyPatch, setup: Setup) -> None:
 
 
 class ThreadWorker(SimpleWorker):
-    """Runs jobs in this process, from a thread (signals can only be handled in the main one)."""
+    """Runs jobs in this process, from a thread. Signals only work in the main thread, so the job
+    time limit uses a timer (RQ's default on Linux is a signal)."""
+
+    death_penalty_class = TimerDeathPenalty
 
     def _install_signal_handlers(self) -> None:
         return
