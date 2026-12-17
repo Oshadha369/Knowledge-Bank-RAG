@@ -12,6 +12,7 @@ def make(**values: object) -> Settings:
         "supabase_url": "https://test-project.supabase.co",
         "valkey_url": "valkey://localhost:6379/0",
         "embedding_provider": "fake",
+        "answer_provider": "fake",
         "storage_bucket": "kb-files",
         "storage_access_key_id": "access-key-id",
         "storage_secret_access_key": "secret-access-key",
@@ -186,6 +187,7 @@ def test_the_embedding_provider_must_be_chosen_and_gemini_needs_a_key() -> None:
                 "supabase_url": "https://test-project.supabase.co",
                 "valkey_url": "valkey://localhost:6379/0",
                 "storage_bucket": "kb-files",
+                "answer_provider": "fake",
                 "storage_access_key_id": "access-key-id",
                 "storage_secret_access_key": "secret-access-key",
                 "database_url": "postgresql://u:p@localhost/db",
@@ -217,3 +219,33 @@ def test_one_embedding_answer_must_fit_in_the_job_time() -> None:
             embedding_timeout_seconds=100,
             job_timeout_seconds=120,
         )
+
+
+def test_the_answer_provider_must_be_chosen_and_gemini_needs_a_key() -> None:
+    base = {
+        "supabase_url": "https://test-project.supabase.co",
+        "valkey_url": "valkey://localhost:6379/0",
+        "storage_bucket": "kb-files",
+        "storage_access_key_id": "access-key-id",
+        "storage_secret_access_key": "secret-access-key",
+        "database_url": "postgresql://u:p@localhost/db",
+        "embedding_provider": "fake",
+    }
+    with pytest.raises(ValidationError, match="answer_provider"):
+        Settings(_env_file=None, **base)  # type: ignore[arg-type]
+    with pytest.raises(ValidationError, match="KB_GEMINI_API_KEY"):
+        Settings(_env_file=None, **base, answer_provider="gemini")  # type: ignore[arg-type]
+    ok = Settings(  # type: ignore[arg-type]
+        _env_file=None, **base, answer_provider="gemini", gemini_api_key="not-a-real-key-1234"
+    )
+    assert ok.retrieval_passages == 10 and ok.retrieval_candidates == 30
+
+
+@pytest.mark.parametrize("name", ["a/../b", "m?x=1", "m#frag", "M", "-m", "a b", ""])
+def test_model_names_cannot_change_the_address_they_are_put_into(name: str) -> None:
+    with pytest.raises(ValidationError):
+        make(
+            database_url="postgresql://u:p@localhost/db", answer_provider="fake", answer_model=name
+        )
+    with pytest.raises(ValidationError):
+        make(database_url="postgresql://u:p@localhost/db", embedding_model=name)

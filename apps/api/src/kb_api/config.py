@@ -64,11 +64,27 @@ class Settings(BaseSettings):
     # know no meanings. Real use needs "gemini" and a key (DESIGN.md P-10, P-13).
     embedding_provider: Literal["fake", "gemini"]
     gemini_api_key: SecretStr | None = None
-    embedding_model: str = Field(default="gemini-embedding-2", min_length=1, max_length=100)
+    embedding_model: str = Field(
+        default="gemini-embedding-2",
+        min_length=1,
+        max_length=100,
+        pattern=r"^[a-z0-9][a-z0-9.\-]*$",
+    )
     embedding_batch_size: int = Field(default=20, ge=1, le=100)
     embedding_concurrency: int = Field(default=4, ge=1, le=16)
     embedding_retries: int = Field(default=4, ge=0, le=10)
     embedding_timeout_seconds: int = Field(default=30, ge=5, le=120)
+    # Answers (BE-7). "fake" copies a sentence out of the best passage: development and tests only.
+    answer_provider: Literal["fake", "gemini"]
+    answer_model: str = Field(
+        default="gemini-3.5-flash-lite",
+        min_length=1,
+        max_length=100,
+        pattern=r"^[a-z0-9][a-z0-9.\-]*$",
+    )
+    answer_timeout_seconds: int = Field(default=60, ge=5, le=300)
+    retrieval_candidates: int = Field(default=30, ge=1, le=200)
+    retrieval_passages: int = Field(default=10, ge=1, le=20)
     # The role the server signs in as. The migrations give it its rights.
     app_role: str = Field(default="kb_app", pattern=r"^[a-z_][a-z0-9_]{0,62}$")
     cors_origins: Annotated[list[str], NoDecode] = Field(
@@ -154,8 +170,8 @@ class Settings(BaseSettings):
     @model_validator(mode="after")
     def _gemini_needs_a_key(self) -> "Settings":
         blank = self.gemini_api_key is None or not self.gemini_api_key.get_secret_value().strip()
-        if self.embedding_provider == "gemini" and blank:
-            raise ValueError("KB_GEMINI_API_KEY is required when KB_EMBEDDING_PROVIDER is gemini")
+        if "gemini" in (self.embedding_provider, self.answer_provider) and blank:
+            raise ValueError("KB_GEMINI_API_KEY is required when a provider is set to gemini")
         return self
 
     @model_validator(mode="after")
