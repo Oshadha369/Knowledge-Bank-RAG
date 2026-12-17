@@ -4,11 +4,11 @@ The master roadmap. Decisions (D-), proposals (P-) and questions (Q-) are in [DE
 
 ## 1. Current status
 
-**As of 14 December 2026:** FE-1 to FE-13 accepted; the frontend is signed off. The owner reports that real users are satisfied with it. Book covers: file-type icons are accepted for version 1 (D-44). Not tested: a screen reader, real Edge and Safari, and phones. The API contract is frozen at 1.0.0. The owner approved BE-0, the risk spike, on 14 December 2026 (`spikes/be-0/FINDINGS.md`), and BE-1 on 16 December 2026, choosing `asyncpg` and Valkey, RQ and `pypdfium2` (D-47, D-48). BE-1 is merged and awaits the owner's acceptance. BE-2 was approved on 16 December 2026, with the recommendations for Q-14 and Q-16 (D-49, D-50); it is finished and awaits review. No other backend phase is approved.
+**As of 16 December 2026:** FE-1 to FE-13 accepted; the frontend is signed off. The owner reports that real users are satisfied with it. Book covers: file-type icons are accepted for version 1 (D-44). Not tested: a screen reader, real Edge and Safari, and phones. The API contract is frozen at 1.0.0. The owner approved BE-0, the risk spike, on 14 December 2026 (`spikes/be-0/FINDINGS.md`), and BE-1 on 16 December 2026, choosing `asyncpg` and Valkey, RQ and `pypdfium2` (D-47, D-48). BE-1 is merged and awaits the owner's acceptance. BE-2 was approved on 16 December 2026, with the recommendations for Q-14 and Q-16 (D-49, D-50); it is finished and awaits review. BE-3 was approved on 16 December 2026 with Q-15 settled (D-51) and `pathspec` (MPL-2.0, development only) accepted as an exception; it is finished in code and awaits review. No other backend phase is approved.
 
 **Decisions recorded 9 December 2026:** specifications approved as baseline (D-17); owner creates the Git/GitHub repository (D-18); CI in FE-1, no deployment without approval (D-19); license policy accepted (D-20).
 
-**Next:** the owner reviews BE-2. Still open from BE-0: P-10, P-11 and P-13 and Q-04 (DESIGN.md sections 14 and 15); they are needed from BE-6 and before real users. BE-3 needs its own approval.
+**Next:** the owner reviews BE-3, then creates a free Supabase project and puts its keys in the git-ignored `.env` files (`apps/api/.env`, `apps/web/.env.local`) so sign-in can be tried for real. Decide P-15 (confirmation emails) at the same time. Still open from BE-0: P-10, P-11 and P-13 and Q-04 (DESIGN.md sections 14 and 15); they are needed from BE-6 and before real users. BE-3 needs its own approval.
 
 Found on the development machine:
 
@@ -86,6 +86,15 @@ Installed in BE-1 and BE-2 (`apps/api`, all MIT, BSD or Apache-2.0; `uv.lock` pi
 | sqlalchemy (with asyncio), alembic, asyncpg, pgvector | The tables, the migrations, the database driver and the vector column type (MIT, MIT, Apache-2.0, MIT). `greenlet` and `mako` come with them (MIT and PSF-2.0, MIT) |
 | ruff, mypy, pytest, httpx2 (dev) | Lint and format, types, tests, and the client the tests send requests with (MIT, MIT, MIT, BSD) |
 
+Installed in BE-3:
+
+| Package | Purpose |
+| --- | --- |
+| pyjwt[crypto] 2.15.1, cryptography | Checks the signed sign-in tokens (MIT; Apache-2.0 or BSD-3). `cffi` (MIT-0) and `pycparser` (BSD-3) come with it |
+| valkey 6.2.0 | Counts requests for the limits, talking to Valkey (MIT) |
+| @supabase/auth-js 2.120.1 (`apps/web`) | The browser's sign-in client; the smaller part of supabase-js, only `tslib` comes with it (MIT) |
+| pathspec (dev only, via mypy) | **MPL-2.0.** Accepted by the owner as a development-only exception; never in the Docker image |
+
 Not installed: Storybook (not needed so far). A package arrives in the phase that needs it.
 
 ### Phase overview
@@ -110,8 +119,8 @@ Not installed: Storybook (not needed so far). A package arrives in the phase tha
 | **Backend** | **Each phase needs explicit approval** | |
 | BE-0 | Risk spike | Findings reviewed; P-10, P-11, P-13 and Q-04 still open |
 | BE-1 | Backend foundation | Merged; awaiting acceptance |
-| BE-2 | Database and migrations | Awaiting review |
-| BE-3 | Authentication and authorization | Locked |
+| BE-2 | Database and migrations | Merged; awaiting acceptance |
+| BE-3 | Authentication and authorization | Awaiting review |
 | BE-4 | Shelf, document and storage APIs | Locked |
 | BE-5 | Ingestion and processing | Locked |
 | BE-6 | Embeddings and vector storage | Locked |
@@ -357,11 +366,11 @@ This section is a roadmap. Nothing in it may be started without the owner's expl
 | --- | --- |
 | Objectives | Only owners reach their data |
 | Scope | Supabase Auth; JWT verification; user context; rate limits; real auth adapter in the web app (FR-001 to FR-003) |
-| Dependencies | BE-2; Q-15 |
+| Dependencies | BE-2; Q-15 (decided: D-51) |
 | Deliverables | Protected API; working sign-in |
 | Testing | Expired, forged and wrong-audience tokens; cross-user tests |
 | Acceptance | Other users' resources always return 404; only health is public |
-| Status | Locked |
+| Status | Awaiting review. Built and tested without a Supabase project: tokens are signed with locally made keys. **Not verified:** a real sign-up, sign-in, Google sign-in and password reset against Supabase, because no project exists yet. The "other users' resources return 404" rule needs resource endpoints, so it is tested from BE-4 on; here the database-level separation is tested (BE-2) and every route except health is proven to require sign-in |
 
 ### BE-4: Shelf, document and storage APIs
 

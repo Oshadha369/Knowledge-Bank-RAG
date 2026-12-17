@@ -8,8 +8,7 @@ from sqlalchemy.exc import DBAPIError, IntegrityError, ProgrammingError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from kb_api.db.engine import user_session
-
-from .conftest import Database, Seed, vector
+from tests.conftest import Database, Seed, vector
 
 pytestmark = pytest.mark.anyio
 
