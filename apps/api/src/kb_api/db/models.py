@@ -169,6 +169,9 @@ class DocumentChunk(Base):
         ),
         UniqueConstraint("document_id", "chunk_index", name="chunks_document_order_key"),
         CheckConstraint("page_start >= 1 AND page_end >= page_start", name="chunks_pages_valid"),
+        CheckConstraint(
+            "(embedding IS NULL) = (embedding_model IS NULL)", name="chunks_embedding_pair"
+        ),
         Index("chunks_user_idx", "user_id"),
         Index(
             "chunks_embedding_hnsw",
@@ -188,9 +191,10 @@ class DocumentChunk(Base):
     page_start: Mapped[int] = mapped_column(Integer)
     page_end: Mapped[int] = mapped_column(Integer)
     section_title: Mapped[str | None] = mapped_column(Text)
-    embedding: Mapped[Any] = mapped_column(Vector(EMBEDDING_DIMENSIONS))
+    # Empty until the meaning vector is made (BE-6); the vector and its model come together.
+    embedding: Mapped[Any | None] = mapped_column(Vector(EMBEDDING_DIMENSIONS))
     # Name and version of the model, so a book can be read again with a newer one.
-    embedding_model: Mapped[str] = mapped_column(Text)
+    embedding_model: Mapped[str | None] = mapped_column(Text)
     tsv: Mapped[Any] = mapped_column(
         TSVECTOR, Computed("to_tsvector('english', content)", persisted=True)
     )

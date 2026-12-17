@@ -11,6 +11,8 @@ dependencies = [
   "pgvector>=0.5.1",
   "pydantic-settings",
   "pyjwt[crypto]>=2.15.1",
+  "pypdfium2>=5.15.2",
+  "rq>=3.1.0",
   "sqlalchemy[asyncio]>=2.1.10",
   "uvicorn",
   "valkey>=6.2.0",
@@ -30,6 +32,10 @@ dev = [
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]
+# Tests marked `libreoffice` need the real program, which only the worker image has: run them with
+# `pytest -m libreoffice` there. The rest run anywhere.
+markers = ["libreoffice: needs LibreOffice installed (worker image)"]
+addopts = "-m 'not libreoffice'"
 
 [tool.ruff]
 line-length = 100
@@ -50,6 +56,11 @@ strict = true
 mypy_path = "src"
 packages = ["kb_api"]
 plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+# PDFium's Python wrapper ships no type information.
+module = ["pypdfium2", "pypdfium2.*"]
+ignore_missing_imports = true
 
 [tool.uv]
 package = false

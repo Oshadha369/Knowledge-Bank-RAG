@@ -108,6 +108,60 @@ services:
     ports:
       - "127.0.0.1:8000:8000"
 
+  worker:
+    # Reads the books the API queues: extracts the text, and opens Word, Excel, PowerPoint, text and
+    # Markdown files with LibreOffice. It opens untrusted files, so it is limited and has no ports.
+    build:
+      context: apps/api
+      target: worker
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      cache:
+        condition: service_healthy
+      storage-setup:
+        condition: service_completed_successfully
+    environment:
+      KB_DATABASE_URL: postgresql://kb_app:local-only-app@db:5432/knowledge_bank
+      KB_SUPABASE_URL: ${KB_SUPABASE_URL:-https://your-project.supabase.co}
+      KB_VALKEY_URL: valkey://cache:6379/0
+      KB_STORAGE_BUCKET: knowledge-bank-files
+      KB_STORAGE_ACCESS_KEY_ID: local-access-key
+      KB_STORAGE_SECRET_ACCESS_KEY: local-secret-key
+      KB_STORAGE_ENDPOINT: http://storage:8333
+      KB_STORAGE_PUBLIC_ENDPOINT: http://localhost:8333
+      KB_STORAGE_REGION: us-east-1
+      KB_LOG_LEVEL: info
+    mem_limit: 2g
+    memswap_limit: 2g
+    cpus: 2
+    pids_limit: 512
+    # Nothing can be written except the temporary folders LibreOffice needs, and they are small.
+    read_only: true
+    tmpfs:
+      - /tmp:size=1g,mode=1777
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+  worker-test:
+    # Runs the tests that need the real LibreOffice: `docker compose run --rm worker-test`.
+    build:
+      context: apps/api
+      target: worker-test
+    profiles: ["test"]
+    environment:
+      KB_DATABASE_URL: postgresql://kb_app:local-only-app@db:5432/knowledge_bank
+      KB_SUPABASE_URL: ${KB_SUPABASE_URL:-https://your-project.supabase.co}
+      KB_VALKEY_URL: valkey://cache:6379/0
+      KB_STORAGE_BUCKET: knowledge-bank-files
+      KB_STORAGE_ACCESS_KEY_ID: local-access-key
+      KB_STORAGE_SECRET_ACCESS_KEY: local-secret-key
+      KB_STORAGE_ENDPOINT: http://storage:8333
+      KB_STORAGE_PUBLIC_ENDPOINT: http://localhost:8333
+      KB_STORAGE_REGION: us-east-1
+      KB_LOG_LEVEL: warning
+
 volumes:
   db-data:
   storage-data:

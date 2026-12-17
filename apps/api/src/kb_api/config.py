@@ -4,7 +4,14 @@ from functools import lru_cache
 from typing import Annotated, Literal
 from urllib.parse import urlsplit
 
-from pydantic import Field, PostgresDsn, SecretStr, ValidationError, field_validator
+from pydantic import (
+    Field,
+    PostgresDsn,
+    SecretStr,
+    ValidationError,
+    field_validator,
+    model_validator,
+)
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
@@ -47,6 +54,12 @@ class Settings(BaseSettings):
     storage_quota_bytes: int = Field(default=1024 * 1024 * 1024, ge=1)
     upload_url_seconds: int = Field(default=600, ge=60, le=3600)
     view_url_seconds: int = Field(default=300, ge=30, le=3600)
+    # Reading books (BE-5).
+    max_pages: int = Field(default=1000, ge=1, le=10_000)
+    max_text_chars: int = Field(default=5_000_000, ge=1_000)
+    convert_timeout_seconds: int = Field(default=120, ge=5, le=900)
+    job_timeout_seconds: int = Field(default=300, ge=30, le=3600)
+    soffice_path: str = Field(default="soffice", min_length=1, max_length=200)
     # The role the server signs in as. The migrations give it its rights.
     app_role: str = Field(default="kb_app", pattern=r"^[a-z_][a-z0-9_]{0,62}$")
     cors_origins: Annotated[list[str], NoDecode] = Field(
@@ -128,6 +141,15 @@ class Settings(BaseSettings):
         if "*" in value:
             raise ValueError("list the exact web addresses; '*' is not allowed")
         return value
+
+    @model_validator(mode="after")
+    def _conversion_fits_in_the_job(self) -> "Settings":
+        if self.convert_timeout_seconds >= self.job_timeout_seconds:
+            raise ValueError(
+                "KB_CONVERT_TIMEOUT_SECONDS must be shorter than KB_JOB_TIMEOUT_SECONDS, "
+                "or a hung conversion is cut off with the whole job and left running"
+            )
+        return self
 
 
 class ConfigurationError(SystemExit):

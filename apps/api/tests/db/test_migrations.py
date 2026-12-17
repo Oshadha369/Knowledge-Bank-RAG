@@ -71,3 +71,72 @@ async def test_the_models_and_the_migration_describe_the_same_tables(
     finally:
         await engine.dispose()
     assert differences == []
+
+
+async def _chunk_setup(url: str) -> None:
+    connection = await asyncpg.connect(url)
+    try:
+        await connection.execute(
+            """
+            INSERT INTO profiles (id) VALUES ('11111111-1111-1111-1111-111111111111');
+            INSERT INTO shelves (id, user_id, name, color, icon, position)
+              VALUES ('22222222-2222-2222-2222-222222222222',
+                      '11111111-1111-1111-1111-111111111111', 's', 'red', 'book', 0);
+            INSERT INTO documents (id, user_id, shelf_id, name, original_filename, mime_type,
+                                   size_bytes, storage_key)
+              VALUES ('33333333-3333-3333-3333-333333333333',
+                      '11111111-1111-1111-1111-111111111111',
+                      '22222222-2222-2222-2222-222222222222', 'd', 'd.pdf', 'application/pdf',
+                      1, 'k');
+            """
+        )
+    finally:
+        await connection.close()
+
+
+async def _add_chunk(url: str, *, embedded: bool) -> None:
+    connection = await asyncpg.connect(url)
+    try:
+        vector = "[" + ",".join(["0"] * 768) + "]"
+        await connection.execute(
+            "INSERT INTO document_chunks (user_id, document_id, chunk_index, content, page_start,"
+            " page_end, embedding, embedding_model) VALUES ("
+            "'11111111-1111-1111-1111-111111111111', '33333333-3333-3333-3333-333333333333',"
+            " $1, 'text', 1, 1, $2, $3)",
+            1 if embedded else 0,
+            vector if embedded else None,
+            "m" if embedded else None,
+        )
+    finally:
+        await connection.close()
+
+
+async def test_passages_may_wait_for_their_vector_but_only_as_a_pair(
+    fresh_database: Database,
+) -> None:
+    db = fresh_database
+    await migrate_in_test(db, "0001")
+    await _chunk_setup(db.owner_url)
+    with pytest.raises(asyncpg.NotNullViolationError):
+        await _add_chunk(db.owner_url, embedded=False)  # the first schema needs a vector at once
+
+    await migrate_in_test(db, "head")
+    await _add_chunk(db.owner_url, embedded=False)
+    await _add_chunk(db.owner_url, embedded=True)
+    connection = await asyncpg.connect(db.owner_url)
+    try:
+        with pytest.raises(asyncpg.CheckViolationError):  # a vector with no model, or the reverse
+            await connection.execute(
+                "UPDATE document_chunks SET embedding_model = 'm' WHERE embedding IS NULL"
+            )
+    finally:
+        await connection.close()
+
+    await migrate_in_test(db, "0001", up=False)  # stepping back drops what has no vector
+    left = await names(db.owner_url, "SELECT content FROM document_chunks")
+    assert left == {"text"}
+    connection = await asyncpg.connect(db.owner_url)
+    try:
+        assert await connection.fetchval("SELECT count(*) FROM document_chunks") == 1
+    finally:
+        await connection.close()

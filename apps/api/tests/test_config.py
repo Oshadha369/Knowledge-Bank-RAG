@@ -2,6 +2,7 @@ import pytest
 from pydantic import ValidationError
 
 from kb_api.config import Settings
+from tests.conftest import make_settings
 
 GOOD_URL = "postgresql://user:secret-pass@localhost:5432/test"
 
@@ -168,3 +169,9 @@ def test_a_wildcard_web_address_is_refused() -> None:
 def test_an_unknown_log_level_is_refused() -> None:
     with pytest.raises(ValidationError, match="log_level"):
         make(database_url=GOOD_URL, log_level="chatty")
+
+
+def test_the_conversion_limit_must_be_shorter_than_the_job_limit() -> None:
+    with pytest.raises(ValueError, match="CONVERT_TIMEOUT"):
+        make_settings(convert_timeout_seconds=300, job_timeout_seconds=300)
+    assert make_settings(convert_timeout_seconds=100, job_timeout_seconds=300)

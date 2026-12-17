@@ -50,6 +50,10 @@ class ObjectStore(Protocol):
 
     async def copy(self, source: str, target: str, *, if_etag: str) -> None: ...
 
+    async def download(self, key: str, *, max_bytes: int) -> bytes: ...
+
+    async def upload(self, key: str, data: bytes, *, content_type: str) -> None: ...
+
     async def delete(self, keys: list[str]) -> None: ...
 
 
@@ -173,6 +177,26 @@ class S3Store:
 
         await self._run(call)
 
+    async def download(self, key: str, *, max_bytes: int) -> bytes:
+        """The whole file, or StorageUnavailable if it is larger than `max_bytes`."""
+
+        def call() -> bytes:
+            reply = self._client.get_object(Bucket=self._bucket, Key=key)
+            data: bytes = reply["Body"].read(max_bytes + 1)
+            if len(data) > max_bytes:
+                raise StorageUnavailable("the file is larger than expected")
+            return data
+
+        return await self._run(call)
+
+    async def upload(self, key: str, data: bytes, *, content_type: str) -> None:
+        def call() -> None:
+            self._client.put_object(
+                Bucket=self._bucket, Key=key, Body=data, ContentType=content_type
+            )
+
+        await self._run(call)
+
     async def delete(self, keys: list[str]) -> None:
         def call() -> None:
             # At most 1000 keys per call. Deleting a key that is already gone is not an error.
@@ -193,6 +217,8 @@ class S3Store:
     async def _run(call: Callable[[], T]) -> T:
         try:
             return await asyncio.to_thread(call)
+        except StorageUnavailable:
+            raise
         except (BotoCoreError, ClientError) as problem:
             # Say what kind of failure, never the address or keys inside the message.
             raise StorageUnavailable(type(problem).__name__) from None

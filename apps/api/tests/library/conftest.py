@@ -11,13 +11,17 @@ import pytest
 from fastapi.testclient import TestClient
 from valkey.asyncio import Valkey
 
+from kb_api.ingestion.queueing import InlineIngestor
 from kb_api.main import create_app
 from kb_api.storage import SignedRequest, StorageUnavailable, StoredObject
 from tests.auth.support import Signer, Source
 from tests.conftest import VALKEY_URL, Database, make_settings
+from tests.pdfs import make_pdf
+
+from .fakes import FakeConverter
 
 ES = Signer("key-es")
-PDF = b"%PDF-1.7\n1 0 obj\n<<>>\nendobj\n" + b"x" * 100
+PDF = make_pdf(["Cell biology notes about the nucleus and the membrane."])
 
 
 class FakeStore:
@@ -60,6 +64,17 @@ class FakeStore:
             raise StorageUnavailable("the file changed")  # what a failed If-Match looks like
         self.files[target] = data
         self.copies.append((source, target))
+
+    async def download(self, key: str, *, max_bytes: int) -> bytes:
+        self._check()
+        data = self.files[key]
+        if len(data) > max_bytes:
+            raise StorageUnavailable("too large")
+        return data
+
+    async def upload(self, key: str, data: bytes, *, content_type: str) -> None:
+        self._check()
+        self.files[key] = data
 
     async def delete(self, keys: list[str]) -> None:
         self._check()
@@ -148,13 +163,20 @@ def store() -> FakeStore:
 
 
 @pytest.fixture
+def converter() -> FakeConverter:
+    return FakeConverter()
+
+
+@pytest.fixture
 def limits() -> dict[str, Any]:
     """Settings a test module may change (override this fixture there)."""
     return {}
 
 
 @pytest.fixture
-def web(database: Database, store: FakeStore, limits: dict[str, Any]) -> Iterator[TestClient]:
+def web(
+    database: Database, store: FakeStore, limits: dict[str, Any], converter: FakeConverter
+) -> Iterator[TestClient]:
     async def prepare() -> None:
         connection = await asyncpg.connect(database.owner_url)
         client = Valkey.from_url(VALKEY_URL, socket_connect_timeout=2)
@@ -169,7 +191,13 @@ def web(database: Database, store: FakeStore, limits: dict[str, Any]) -> Iterato
 
     run(prepare())
     config = make_settings(database_url=database.app_url, **{"max_file_bytes": 10_000, **limits})
-    app = create_app(config, key_fetch=Source(ES), storage=store)
+    app = create_app(
+        config,
+        key_fetch=Source(ES),
+        storage=store,
+        converter=converter,
+        ingestor=InlineIngestor,
+    )
     with TestClient(app, raise_server_exceptions=False) as client:
         yield client
 

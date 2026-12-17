@@ -21,6 +21,11 @@ def upload_key(storage_key: str) -> str:
     return "staging/" + storage_key.removesuffix("/original")
 
 
+def view_key(storage_key: str) -> str:
+    """Where the PDF made from a Word, Excel, PowerPoint, text or Markdown file is kept."""
+    return storage_key.removesuffix("/original") + "/view.pdf"
+
+
 STORAGE_DOWN = ApiError(
     503, "storage_unavailable", "We couldn't reach the file storage. Please try again in a moment."
 )
@@ -42,7 +47,12 @@ async def remove_documents(db: AsyncSession, store: ObjectStore, where: ColumnEl
         {
             key
             for row in rows
-            for key in (row.storage_key, upload_key(row.storage_key), row.pdf_storage_key)
+            for key in (
+                row.storage_key,
+                upload_key(row.storage_key),
+                view_key(row.storage_key),
+                row.pdf_storage_key,
+            )
             if key
         }
     )
