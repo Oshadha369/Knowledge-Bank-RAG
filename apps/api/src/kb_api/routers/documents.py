@@ -4,7 +4,7 @@ from uuid import UUID
 from fastapi import APIRouter, BackgroundTasks, Query, Request, Response
 
 from kb_api.auth.dependencies import CurrentUser, UserDb
-from kb_api.library import documents, ingestion_stub
+from kb_api.library import documents
 from kb_api.library.dependencies import AppSettings, Cursor, Limit, Storage
 from kb_api.library.schemas import (
     Document,
@@ -107,7 +107,7 @@ async def complete_upload(
 ) -> DocumentStatusResult:
     result, started = await documents.complete(db, store, id)
     if started:
-        background.add_task(ingestion_stub.run, request.app.state.database, who.user_id, id)
+        background.add_task(request.app.state.ingestor.start, who.user_id, id)
     return result
 
 
@@ -127,7 +127,7 @@ async def retry_document(
 ) -> DocumentStatusResult:
     result, started = await documents.retry(db, store, id)
     if started:
-        background.add_task(ingestion_stub.run, request.app.state.database, who.user_id, id)
+        background.add_task(request.app.state.ingestor.start, who.user_id, id)
     return result
 
 

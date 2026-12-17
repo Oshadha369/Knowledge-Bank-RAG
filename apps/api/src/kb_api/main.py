@@ -1,6 +1,6 @@
 """The application. Run it with: uvicorn --factory kb_api.main:create_app"""
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -14,6 +14,9 @@ from kb_api.auth.tokens import TokenVerifier
 from kb_api.config import Settings, get_settings
 from kb_api.db.engine import create_engine, session_factory
 from kb_api.errors import install_error_handlers
+from kb_api.ingestion.convert import Converter, LibreOfficeConverter
+from kb_api.ingestion.pipeline import Runtime
+from kb_api.ingestion.queueing import Ingestor, RqIngestor, queue_connection
 from kb_api.logging_setup import configure_logging
 from kb_api.middleware import RequestIdMiddleware
 from kb_api.request_context import HEADER
@@ -28,8 +31,11 @@ def create_app(
     *,
     key_fetch: Fetch | None = None,
     storage: ObjectStore | None = None,
+    converter: Converter | None = None,
+    ingestor: Callable[[Runtime], Ingestor] | None = None,
 ) -> FastAPI:
-    """`key_fetch` and `storage` replace the key download and the file store (tests only)."""
+    """`key_fetch` and `storage` replace the key download, the file store
+    and the hand-over to the worker (tests only)."""
     settings = settings or get_settings()
     configure_logging(settings.log_level)
 
@@ -39,7 +45,7 @@ def create_app(
         engine = create_engine(settings.database_url.get_secret_value())
         app.state.database = session_factory(engine)
         app.state.settings = settings
-        app.state.storage = storage or S3Store(
+        file_store = storage or S3Store(
             bucket=settings.storage_bucket,
             access_key_id=settings.storage_access_key_id.get_secret_value(),
             secret_access_key=settings.storage_secret_access_key.get_secret_value(),
@@ -47,6 +53,18 @@ def create_app(
             endpoint=settings.storage_endpoint,
             public_endpoint=settings.storage_public_endpoint,
         )
+        app.state.storage = file_store
+        queue = queue_connection(
+            settings.valkey_url.get_secret_value(), socket_connect_timeout=2, socket_timeout=5
+        )
+        runtime = Runtime(
+            factory=app.state.database,
+            store=file_store,
+            # The web server never converts anything: that is the worker's job.
+            converter=converter or LibreOfficeConverter(settings.soffice_path, 1),
+            settings=settings,
+        )
+        app.state.ingestor = ingestor(runtime) if ingestor else RqIngestor(queue, settings, runtime)
         counters = Valkey.from_url(
             settings.valkey_url.get_secret_value(),
             socket_connect_timeout=1,
@@ -61,6 +79,7 @@ def create_app(
         try:
             yield
         finally:
+            queue.close()
             await counters.aclose()
             await engine.dispose()
 
