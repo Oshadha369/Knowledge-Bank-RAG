@@ -81,6 +81,9 @@ services:
       KB_STORAGE_ENDPOINT: http://storage:8333
       KB_STORAGE_PUBLIC_ENDPOINT: http://localhost:8333
       KB_STORAGE_REGION: us-east-1
+      # The stand-in model: no account needed. Real use needs gemini and a key (README).
+      KB_EMBEDDING_PROVIDER: ${KB_EMBEDDING_PROVIDER:-fake}
+      KB_GEMINI_API_KEY: ${KB_GEMINI_API_KEY:-}
 
   api:
     build: apps/api
@@ -103,6 +106,9 @@ services:
       KB_STORAGE_ENDPOINT: http://storage:8333
       KB_STORAGE_PUBLIC_ENDPOINT: http://localhost:8333
       KB_STORAGE_REGION: us-east-1
+      # The stand-in model: no account needed. Real use needs gemini and a key (README).
+      KB_EMBEDDING_PROVIDER: ${KB_EMBEDDING_PROVIDER:-fake}
+      KB_GEMINI_API_KEY: ${KB_GEMINI_API_KEY:-}
       KB_CORS_ORIGINS: http://localhost:3000
       KB_LOG_LEVEL: info
     ports:
@@ -131,6 +137,9 @@ services:
       KB_STORAGE_ENDPOINT: http://storage:8333
       KB_STORAGE_PUBLIC_ENDPOINT: http://localhost:8333
       KB_STORAGE_REGION: us-east-1
+      # The stand-in model: no account needed. Real use needs gemini and a key (README).
+      KB_EMBEDDING_PROVIDER: ${KB_EMBEDDING_PROVIDER:-fake}
+      KB_GEMINI_API_KEY: ${KB_GEMINI_API_KEY:-}
       KB_LOG_LEVEL: info
     mem_limit: 2g
     memswap_limit: 2g
@@ -160,6 +169,9 @@ services:
       KB_STORAGE_ENDPOINT: http://storage:8333
       KB_STORAGE_PUBLIC_ENDPOINT: http://localhost:8333
       KB_STORAGE_REGION: us-east-1
+      # The stand-in model: no account needed. Real use needs gemini and a key (README).
+      KB_EMBEDDING_PROVIDER: ${KB_EMBEDDING_PROVIDER:-fake}
+      KB_GEMINI_API_KEY: ${KB_GEMINI_API_KEY:-}
       KB_LOG_LEVEL: warning
 
 volumes:
