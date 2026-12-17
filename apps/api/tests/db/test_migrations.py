@@ -5,8 +5,7 @@ from alembic.migration import MigrationContext
 
 from kb_api.db.engine import create_engine
 from kb_api.db.models import Base
-
-from .conftest import Database, migrate_in_test
+from tests.conftest import Database, migrate_in_test
 
 pytestmark = pytest.mark.anyio
 

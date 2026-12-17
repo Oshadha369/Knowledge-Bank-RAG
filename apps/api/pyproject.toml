@@ -9,8 +9,10 @@ dependencies = [
   "fastapi",
   "pgvector>=0.5.1",
   "pydantic-settings",
+  "pyjwt[crypto]>=2.15.1",
   "sqlalchemy[asyncio]>=2.1.10",
   "uvicorn",
+  "valkey>=6.2.0",
 ]
 
 [dependency-groups]
