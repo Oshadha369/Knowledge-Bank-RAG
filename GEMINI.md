@@ -156,7 +156,7 @@ Backend commands, run in `apps/api` with `python -m uv` (uv is not on the PATH h
 | `uv sync` | Install the locked dependencies |
 | `uv run ruff format --check .` and `uv run ruff check .` | Format and lint |
 | `uv run mypy` | Strict type check |
-| `uv run pytest -q -W error` | Tests; a warning fails the run. The database tests need `docker compose up -d db` first, and fail (never skip) without it |
+| `uv run pytest -q -W error` | Tests; a warning fails the run. The database and request-limit tests need `docker compose up -d db cache` first, and fail (never skip) without it |
 | `uv run alembic upgrade head` | Bring the schema up to date (as the table owner, `KB_MIGRATION_DATABASE_URL`) |
 | `docker compose up --build` (repository root) | Start the API, PostgreSQL and Valkey |
 

@@ -57,7 +57,27 @@ and names it. See [.env.example](.env.example).
 | `KB_MIGRATION_DATABASE_URL` | The table owner's address, for `alembic upgrade head`. Falls back to `KB_DATABASE_URL` |
 | `KB_APP_ROLE` | Name of the server's role. Default `kb_app` |
 | `KB_CORS_ORIGINS` | Web addresses allowed to call the API, comma-separated. No `*` |
+| `KB_SUPABASE_URL` | The Supabase project address, `https://<project>.supabase.co`. Required. The API finds the token keys at `/auth/v1/.well-known/jwks.json` there |
+| `KB_JWT_AUDIENCE` | Audience a token must carry. Default `authenticated` |
+| `KB_VALKEY_URL` | Valkey address, for request counting. Required |
+| `KB_RATE_LIMIT_PER_MINUTE` | Requests a person may make a minute. Default 60 |
 | `KB_LOG_LEVEL` | `debug`, `info`, `warning` or `error` |
+
+## Sign-in and who is calling
+
+Every route except `/api/v1/health` needs `Authorization: Bearer <token>`. The token is a Supabase
+access token; it is checked against the project's public keys (ES256 or RS256 only) and its issuer,
+audience and expiry. Use these in new routes:
+
+- `CurrentUser`: the signed-in person (`user_id`, `email`, `display_name`).
+- `UserDb`: a database session for that person only (row-level security, see the database section).
+  It also creates their profile on first use. Always use this alias. Writing `Depends(user_db)`
+  yourself gives a different lifetime in which a failed save is reported after the person was told it
+  worked.
+
+The tests use locally made keys, so they need no Supabase account. They do need Valkey:
+`docker compose up -d db cache`. Tests fail (never skip) without it. Set `KB_TEST_VALKEY_URL` if
+yours is not on port 16379.
 
 ## Rules for new code
 

@@ -2,6 +2,7 @@
 
 from functools import lru_cache
 from typing import Annotated, Literal
+from urllib.parse import urlsplit
 
 from pydantic import Field, PostgresDsn, SecretStr, ValidationError, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
@@ -22,6 +23,15 @@ class Settings(BaseSettings):
     database_url: SecretStr
     # Migrations run as the owner of the tables. The server itself must not (DESIGN.md section 10).
     migration_database_url: SecretStr | None = None
+    # The Supabase project that signs people in, for example https://abcd.supabase.co. Tokens must
+    # come from it: the token's issuer and the address of its public keys are worked out from this.
+    supabase_url: str
+    # Who a token is for. Supabase puts "authenticated" in tokens of signed-in people.
+    jwt_audience: str = "authenticated"
+    # Where the request counters live (Valkey).
+    valkey_url: SecretStr
+    # Requests one person (or one address, before sign-in) may make in a minute.
+    rate_limit_per_minute: int = Field(default=60, ge=1, le=10_000)
     # The role the server signs in as. The migrations give it its rights.
     app_role: str = Field(default="kb_app", pattern=r"^[a-z_][a-z0-9_]{0,62}$")
     cors_origins: Annotated[list[str], NoDecode] = Field(
@@ -40,6 +50,39 @@ class Settings(BaseSettings):
             # Pydantic's own message would repeat the address, password included.
             raise ValueError("must be a postgresql:// address") from None
         return value
+
+    @field_validator("supabase_url")
+    @classmethod
+    def _is_project_address(cls, value: str) -> str:
+        value = value.rstrip("/")
+        parts = urlsplit(value)
+        local = parts.hostname in {"localhost", "127.0.0.1"}
+        # Keys are fetched from here, so only https (or a local test server) is allowed.
+        if parts.scheme != "https" and not (parts.scheme == "http" and local):
+            raise ValueError("must be an https:// address")
+        if not parts.hostname or parts.path or parts.query or parts.fragment or parts.username:
+            raise ValueError("must be the project address only, like https://abcd.supabase.co")
+        return value
+
+    @field_validator("valkey_url")
+    @classmethod
+    def _is_valkey(cls, value: SecretStr) -> SecretStr:
+        if urlsplit(value.get_secret_value()).scheme not in {
+            "valkey",
+            "redis",
+            "valkeys",
+            "rediss",
+        }:
+            raise ValueError("must be a valkey:// or redis:// address")
+        return value
+
+    @property
+    def jwt_issuer(self) -> str:
+        return f"{self.supabase_url}/auth/v1"
+
+    @property
+    def jwks_url(self) -> str:
+        return f"{self.jwt_issuer}/.well-known/jwks.json"
 
     @field_validator("cors_origins", mode="before")
     @classmethod
