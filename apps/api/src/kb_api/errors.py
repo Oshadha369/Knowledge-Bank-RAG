@@ -65,6 +65,10 @@ def _respond(
 
 async def _api_error(_: Request, exc: Exception) -> JSONResponse:
     exc = cast(ApiError, exc)  # Starlette calls a handler only for the type it was added for
+    # Several are shared module-level objects raised again and again: without this each raise would
+    # add its frames (and the sessions in them) to the traceback they already carry.
+    exc.__traceback__ = None
+    exc.__context__ = None
     return _respond(exc.status, exc.code, exc.message, exc.details, exc.headers)
 
 
