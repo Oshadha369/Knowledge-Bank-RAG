@@ -6,6 +6,7 @@ requires-python = "==3.11.*"
 dependencies = [
   "alembic>=1.20.1",
   "asyncpg>=0.32.0",
+  "boto3>=1.45.2",
   "fastapi",
   "pgvector>=0.5.1",
   "pydantic-settings",
@@ -17,10 +18,13 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+  "boto3-stubs[s3]>=1.45.2",
   "httpx2>=2.18.1",
   "mypy",
   "pytest",
+  "pyyaml>=6.0.5",
   "ruff",
+  "types-pyyaml>=6.0.12.20261217",
 ]
 
 [tool.pytest.ini_options]

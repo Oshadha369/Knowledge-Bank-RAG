@@ -17,13 +17,19 @@ from kb_api.errors import install_error_handlers
 from kb_api.logging_setup import configure_logging
 from kb_api.middleware import RequestIdMiddleware
 from kb_api.request_context import HEADER
-from kb_api.routers import health
+from kb_api.routers import documents, health, shelves
+from kb_api.storage import ObjectStore, S3Store
 
 API_PREFIX = "/api/v1"
 
 
-def create_app(settings: Settings | None = None, *, key_fetch: Fetch | None = None) -> FastAPI:
-    """`key_fetch` replaces the download of the sign-in keys. Only tests pass it."""
+def create_app(
+    settings: Settings | None = None,
+    *,
+    key_fetch: Fetch | None = None,
+    storage: ObjectStore | None = None,
+) -> FastAPI:
+    """`key_fetch` and `storage` replace the key download and the file store (tests only)."""
     settings = settings or get_settings()
     configure_logging(settings.log_level)
 
@@ -32,6 +38,15 @@ def create_app(settings: Settings | None = None, *, key_fetch: Fetch | None = No
         # Opens no connection until a request needs one, so the server starts without a database.
         engine = create_engine(settings.database_url.get_secret_value())
         app.state.database = session_factory(engine)
+        app.state.settings = settings
+        app.state.storage = storage or S3Store(
+            bucket=settings.storage_bucket,
+            access_key_id=settings.storage_access_key_id.get_secret_value(),
+            secret_access_key=settings.storage_secret_access_key.get_secret_value(),
+            region=settings.storage_region,
+            endpoint=settings.storage_endpoint,
+            public_endpoint=settings.storage_public_endpoint,
+        )
         counters = Valkey.from_url(
             settings.valkey_url.get_secret_value(),
             socket_connect_timeout=1,
@@ -58,6 +73,8 @@ def create_app(settings: Settings | None = None, *, key_fetch: Fetch | None = No
     )
     install_error_handlers(app)
     app.include_router(health.router, prefix=API_PREFIX)
+    app.include_router(shelves.router, prefix=API_PREFIX)
+    app.include_router(documents.router, prefix=API_PREFIX)
     # The last one added is outermost, so the id reaches every response, even a refused CORS check.
     app.add_middleware(
         CORSMiddleware,

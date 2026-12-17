@@ -61,6 +61,12 @@ and names it. See [.env.example](.env.example).
 | `KB_JWT_AUDIENCE` | Audience a token must carry. Default `authenticated` |
 | `KB_VALKEY_URL` | Valkey address, for request counting. Required |
 | `KB_RATE_LIMIT_PER_MINUTE` | Requests a person may make a minute. Default 60 |
+| `KB_STORAGE_BUCKET`, `KB_STORAGE_ACCESS_KEY_ID`, `KB_STORAGE_SECRET_ACCESS_KEY` | The private bucket for uploaded files and its access key. Required |
+| `KB_STORAGE_ENDPOINT` | The storage service address (R2: `https://<account>.r2.cloudflarestorage.com`). Empty means Amazon S3 |
+| `KB_STORAGE_PUBLIC_ENDPOINT` | The address browsers use, if it differs from the server's (Docker only) |
+| `KB_STORAGE_REGION` | `auto` for R2. Default `auto` |
+| `KB_MAX_FILE_BYTES`, `KB_STORAGE_QUOTA_BYTES` | Largest file (default 50 MB) and most storage per person (default 1 GB) |
+| `KB_UPLOAD_URL_SECONDS`, `KB_VIEW_URL_SECONDS` | How long an upload link (default 600) and a view or download link (default 300) work |
 | `KB_LOG_LEVEL` | `debug`, `info`, `warning` or `error` |
 
 ## Sign-in and who is calling
@@ -74,6 +80,22 @@ audience and expiry. Use these in new routes:
   It also creates their profile on first use. Always use this alias. Writing `Depends(user_db)`
   yourself gives a different lifetime in which a failed save is reported after the person was told it
   worked.
+
+## Shelves, books and files
+
+`/api/v1/shelves`, `/shelves/{id}/documents`, `/search` and `/documents/...` follow
+`contracts/openapi.yaml`; a test compares the two. Uploading is three steps: ask for an upload
+link (`POST /documents/upload-url`), send the file straight to the storage service with the
+headers returned, then call `POST /documents/{id}/complete`. The browser never sends a file to this
+server. The server checks the stored file's size and first bytes against what was declared, and a
+person's space is reserved when the link is made and given back when the book is deleted.
+
+Deleting a book or shelf removes the files first, then the rows, so a storage failure leaves
+everything in place and trying again finishes the job. Reading the book (pages, text, search) is
+BE-5: until then `library/ingestion_stub.py` only marks a book ready.
+
+`docker compose up` also starts SeaweedFS as a local stand-in for R2, and a one-off container that
+makes its bucket. The tests do not use it: they keep files in memory.
 
 The tests use locally made keys, so they need no Supabase account. They do need Valkey:
 `docker compose up -d db cache`. Tests fail (never skip) without it. Set `KB_TEST_VALKEY_URL` if
