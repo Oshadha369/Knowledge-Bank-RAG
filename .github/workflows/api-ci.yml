@@ -64,6 +64,8 @@ jobs:
       - uses: actions/checkout@v4
       - run: docker compose up -d --build --wait --wait-timeout 120
       - run: curl --fail --silent http://127.0.0.1:8000/api/v1/health
+      - name: The file storage answers
+        run: docker compose exec -T storage wget -q -O /dev/null http://127.0.0.1:8333/status
       - name: The migration ran, and the app role cannot skip row-level security
         run: |
           docker compose exec -T db psql -U postgres -d knowledge_bank -tAc \

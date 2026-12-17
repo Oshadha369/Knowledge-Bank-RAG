@@ -4,11 +4,11 @@ The master roadmap. Decisions (D-), proposals (P-) and questions (Q-) are in [DE
 
 ## 1. Current status
 
-**As of 16 December 2026:** FE-1 to FE-13 accepted; the frontend is signed off. The owner reports that real users are satisfied with it. Book covers: file-type icons are accepted for version 1 (D-44). Not tested: a screen reader, real Edge and Safari, and phones. The API contract is frozen at 1.0.0. The owner approved BE-0, the risk spike, on 14 December 2026 (`spikes/be-0/FINDINGS.md`), and BE-1 on 16 December 2026, choosing `asyncpg` and Valkey, RQ and `pypdfium2` (D-47, D-48). BE-1 is merged and awaits the owner's acceptance. BE-2 was approved on 16 December 2026, with the recommendations for Q-14 and Q-16 (D-49, D-50); it is finished and awaits review. BE-3 was approved on 16 December 2026 with Q-15 settled (D-51) and `pathspec` (MPL-2.0, development only) accepted as an exception; it is finished in code and awaits review. No other backend phase is approved.
+**As of 17 December 2026:** FE-1 to FE-13 accepted; the frontend is signed off. The owner reports that real users are satisfied with it. Book covers: file-type icons are accepted for version 1 (D-44). Not tested: a screen reader, real Edge and Safari, and phones. The API contract is frozen at 1.0.0. The owner approved BE-0, the risk spike, on 14 December 2026 (`spikes/be-0/FINDINGS.md`), and BE-1 on 16 December 2026, choosing `asyncpg` and Valkey, RQ and `pypdfium2` (D-47, D-48). BE-1 is merged and awaits the owner's acceptance. BE-2 was approved on 16 December 2026, with the recommendations for Q-14 and Q-16 (D-49, D-50); it is finished and awaits review. BE-3 was approved on 16 December 2026 with Q-15 settled (D-51) and `pathspec` (MPL-2.0, development only) accepted as an exception; it is pushed on `feature/BE-3` and awaits review. BE-4 was approved on 17 December 2026 with the local-store recommendation (D-53, D-54); it is finished in code and awaits review. No other backend phase is approved.
 
 **Decisions recorded 9 December 2026:** specifications approved as baseline (D-17); owner creates the Git/GitHub repository (D-18); CI in FE-1, no deployment without approval (D-19); license policy accepted (D-20).
 
-**Next:** the owner reviews BE-3, then creates a free Supabase project and puts its keys in the git-ignored `.env` files (`apps/api/.env`, `apps/web/.env.local`) so sign-in can be tried for real. Decide P-15 (confirmation emails) at the same time. Still open from BE-0: P-10, P-11 and P-13 and Q-04 (DESIGN.md sections 14 and 15); they are needed from BE-6 and before real users. BE-3 needs its own approval.
+**Next:** the owner reviews BE-4, then creates a free Supabase project and puts its keys in the git-ignored `.env` files (`apps/api/.env`, `apps/web/.env.local`) so sign-in can be tried for real. Decide P-15 (confirmation emails) at the same time. Still open from BE-0: P-10, P-11 and P-13 and Q-04 (DESIGN.md sections 14 and 15); they are needed from BE-6 and before real users. BE-5 needs its own approval.
 
 Found on the development machine:
 
@@ -95,6 +95,14 @@ Installed in BE-3:
 | @supabase/auth-js 2.120.1 (`apps/web`) | The browser's sign-in client; the smaller part of supabase-js, only `tslib` comes with it (MIT) |
 | pathspec (dev only, via mypy) | **MPL-2.0.** Accepted by the owner as a development-only exception; never in the Docker image |
 
+Installed in BE-4 (`apps/api`):
+
+| Package | Purpose |
+| --- | --- |
+| boto3 1.45.2 | Makes the signed links and talks to the S3-compatible file store; works with R2 (Apache-2.0). `botocore`, `s3transfer`, `jmespath`, `python-dateutil` and `urllib3` come with it (Apache-2.0, Apache-2.0, MIT, BSD-3, MIT) |
+| boto3-stubs[s3], pyyaml, types-pyyaml (dev) | Types for boto3; reading the contract in the contract test (MIT, MIT, Apache-2.0) |
+| SeaweedFS image (`docker compose` only) | A local S3-compatible store for development (Apache-2.0) |
+
 Not installed: Storybook (not needed so far). A package arrives in the phase that needs it.
 
 ### Phase overview
@@ -121,7 +129,7 @@ Not installed: Storybook (not needed so far). A package arrives in the phase tha
 | BE-1 | Backend foundation | Merged; awaiting acceptance |
 | BE-2 | Database and migrations | Merged; awaiting acceptance |
 | BE-3 | Authentication and authorization | Awaiting review |
-| BE-4 | Shelf, document and storage APIs | Locked |
+| BE-4 | Shelf, document and storage APIs | Awaiting review |
 | BE-5 | Ingestion and processing | Locked |
 | BE-6 | Embeddings and vector storage | Locked |
 | BE-7 | Retrieval and RAG pipeline | Locked |
@@ -382,7 +390,7 @@ This section is a roadmap. Nothing in it may be started without the owner's expl
 | Deliverables | Endpoints matching the contract, with a stub worker |
 | Testing | Contract tests; quotas; type spoofing; idempotent completion |
 | Acceptance | Upload reaches Ready through the stub; deletion leaves no files |
-| Status | Locked |
+| Status | Awaiting review. Tested with files in memory and with real signing; **not verified:** an upload from a browser, or against a real R2 bucket (no bucket yet; DESIGN.md section 9.3 lists what to set up in R2) |
 
 ### BE-5: Ingestion and processing
 

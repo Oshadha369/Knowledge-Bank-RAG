@@ -32,6 +32,21 @@ class Settings(BaseSettings):
     valkey_url: SecretStr
     # Requests one person (or one address, before sign-in) may make in a minute.
     rate_limit_per_minute: int = Field(default=60, ge=1, le=10_000)
+    # File storage (any S3-compatible service; Cloudflare R2 in production). Files are kept in one
+    # private bucket and are only ever reached through short-lived signed addresses.
+    storage_bucket: str = Field(min_length=3, max_length=63)
+    storage_access_key_id: SecretStr
+    storage_secret_access_key: SecretStr
+    # The service address, like https://<account>.r2.cloudflarestorage.com. Empty means Amazon S3.
+    storage_endpoint: str | None = None
+    # The address people's browsers use, if it differs from the one the server uses (in Docker).
+    storage_public_endpoint: str | None = None
+    storage_region: str = Field(default="auto", min_length=1, max_length=40)
+    # Limits (DESIGN.md D-53).
+    max_file_bytes: int = Field(default=50 * 1024 * 1024, ge=1)
+    storage_quota_bytes: int = Field(default=1024 * 1024 * 1024, ge=1)
+    upload_url_seconds: int = Field(default=600, ge=60, le=3600)
+    view_url_seconds: int = Field(default=300, ge=30, le=3600)
     # The role the server signs in as. The migrations give it its rights.
     app_role: str = Field(default="kb_app", pattern=r"^[a-z_][a-z0-9_]{0,62}$")
     cors_origins: Annotated[list[str], NoDecode] = Field(
@@ -74,6 +89,22 @@ class Settings(BaseSettings):
             "rediss",
         }:
             raise ValueError("must be a valkey:// or redis:// address")
+        return value
+
+    @field_validator("storage_endpoint", "storage_public_endpoint")
+    @classmethod
+    def _is_storage_address(cls, value: str | None) -> str | None:
+        if value is None or not value.strip():
+            return None
+        value = value.strip().rstrip("/")
+        parts = urlsplit(value)
+        # Plain http only for this machine or a service name on a private network (no dots).
+        host = parts.hostname or ""
+        local = host in {"localhost", "127.0.0.1", "::1"} or ("." not in host and ":" not in host)
+        if parts.scheme != "https" and not (parts.scheme == "http" and local):
+            raise ValueError("must be an https:// address")
+        if not host or parts.path or parts.query or parts.fragment or parts.username:
+            raise ValueError("must be the service address only, like https://host:port")
         return value
 
     @property
