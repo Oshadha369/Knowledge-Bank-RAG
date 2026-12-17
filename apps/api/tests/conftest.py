@@ -264,6 +264,7 @@ def make_settings(**changes: object) -> Settings:
         "database_url": "postgresql://user:secret-pass@localhost:5432/test",
         "supabase_url": PROJECT_URL,
         "valkey_url": VALKEY_URL,
+        "embedding_provider": "fake",
         "storage_bucket": "test-bucket",
         "storage_access_key_id": "test-access-key",
         "storage_secret_access_key": "test-secret-key",

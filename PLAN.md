@@ -4,11 +4,11 @@ The master roadmap. Decisions (D-), proposals (P-) and questions (Q-) are in [DE
 
 ## 1. Current status
 
-**As of 17 December 2026:** FE-1 to FE-13 accepted; the frontend is signed off. The owner reports that real users are satisfied with it. Book covers: file-type icons are accepted for version 1 (D-44). Not tested: a screen reader, real Edge and Safari, and phones. The API contract is frozen at 1.0.0. The owner approved BE-0, the risk spike, on 14 December 2026 (`spikes/be-0/FINDINGS.md`), and BE-1 on 16 December 2026, choosing `asyncpg` and Valkey, RQ and `pypdfium2` (D-47, D-48). BE-1 is merged and awaits the owner's acceptance. BE-2 was approved on 16 December 2026, with the recommendations for Q-14 and Q-16 (D-49, D-50); it is finished and awaits review. BE-3 was approved on 16 December 2026 with Q-15 settled (D-51) and `pathspec` (MPL-2.0, development only) accepted as an exception; it is pushed on `feature/BE-3` and awaits review. BE-4 was approved on 17 December 2026 with the local-store recommendation (D-53, D-54); it is merged. BE-5 was approved on 17 December 2026 (RQ on Valkey and `pypdfium2`, scans marked unreadable for now, LibreOffice in the worker image only: D-55, D-56); it is finished in code and awaits review. No other backend phase is approved.
+**As of 17 December 2026:** FE-1 to FE-13 accepted; the frontend is signed off. The owner reports that real users are satisfied with it. Book covers: file-type icons are accepted for version 1 (D-44). Not tested: a screen reader, real Edge and Safari, and phones. The API contract is frozen at 1.0.0. The owner approved BE-0, the risk spike, on 14 December 2026 (`spikes/be-0/FINDINGS.md`), and BE-1 on 16 December 2026, choosing `asyncpg` and Valkey, RQ and `pypdfium2` (D-47, D-48). BE-1 is merged and awaits the owner's acceptance. BE-2 was approved on 16 December 2026, with the recommendations for Q-14 and Q-16 (D-49, D-50); it is finished and awaits review. BE-3 was approved on 16 December 2026 with Q-15 settled (D-51) and `pathspec` (MPL-2.0, development only) accepted as an exception; it is pushed on `feature/BE-3` and awaits review. BE-4 was approved on 17 December 2026 with the local-store recommendation (D-53, D-54); it is merged. BE-5 was approved on 17 December 2026 (RQ on Valkey and `pypdfium2`, scans marked unreadable for now, LibreOffice in the worker image only: D-55, D-56); it is merged. BE-6 was approved on 17 December 2026 with the fake provider only (D-57); it is finished in code and awaits review. No other backend phase is approved.
 
 **Decisions recorded 9 December 2026:** specifications approved as baseline (D-17); owner creates the Git/GitHub repository (D-18); CI in FE-1, no deployment without approval (D-19); license policy accepted (D-20).
 
-**Next:** the owner reviews BE-5 (and BE-4), then creates a free Supabase project and puts its keys in the git-ignored `.env` files (`apps/api/.env`, `apps/web/.env.local`) so sign-in can be tried for real. Decide P-15 (confirmation emails) at the same time. Still open from BE-0: P-10, P-11 and P-13 and Q-04 (DESIGN.md sections 14 and 15); they are needed from BE-6 and before real users. BE-6 needs its own approval.
+**Next:** the owner reviews BE-6, then creates a free Supabase project and puts its keys in the git-ignored `.env` files (`apps/api/.env`, `apps/web/.env.local`) so sign-in can be tried for real. Decide P-15 (confirmation emails) at the same time. Still open from BE-0: P-10, P-11 and P-13 and Q-04 (DESIGN.md sections 14 and 15); they are needed from BE-6 and before real users. BE-7 needs its own approval, and so does using a real Gemini key (P-10, P-13, Q-04).
 
 Found on the development machine:
 
@@ -111,6 +111,8 @@ Installed in BE-5 (`apps/api`):
 | pypdfium2 5.15.2 | Reads PDF text and page counts (BSD-3 and Apache-2.0; bundles PDFium, BSD-3/Apache-2.0) |
 | LibreOffice (worker image only, `libreoffice-writer-nogui`, `-calc-nogui`, `-impress-nogui`, with DejaVu and Liberation fonts) | Turns Word, Excel, PowerPoint, text and Markdown into PDF. **MPL-2.0**: accepted by the owner on 17 December 2026 as a separate, unmodified program in the worker image only, never linked into our code and not in the API image |
 
+Installed in BE-6: nothing. The Gemini client uses the standard library, so no package was added.
+
 Not installed: Storybook (not needed so far). A package arrives in the phase that needs it.
 
 ### Phase overview
@@ -139,7 +141,7 @@ Not installed: Storybook (not needed so far). A package arrives in the phase tha
 | BE-3 | Authentication and authorization | Awaiting review |
 | BE-4 | Shelf, document and storage APIs | Awaiting review |
 | BE-5 | Ingestion and processing | Awaiting review |
-| BE-6 | Embeddings and vector storage | Locked |
+| BE-6 | Embeddings and vector storage | Awaiting review |
 | BE-7 | Retrieval and RAG pipeline | Locked |
 | BE-8 | Chat API and streaming | Locked |
 | BE-9 | Annotation and account APIs | Locked |
@@ -422,7 +424,7 @@ This section is a roadmap. Nothing in it may be started without the owner's expl
 | Deliverables | Documents embedded on ingestion |
 | Testing | Fake provider in CI; rate-limit and partial-failure tests |
 | Acceptance | A 50-page text PDF is searchable within 2 minutes (NFR-002) |
-| Status | Locked |
+| Status | Awaiting review. Approved 17 December 2026 with the fake provider only: the real Gemini client is written but has **never been run against Google** (no key; P-10 and P-13 still open). Tested with a fake model, a local server that speaks the way Google's guide describes, and a real PostgreSQL. **Not verified:** speed and limits of the real model, so NFR-002 (50 pages in 2 minutes) is only checked for our own part |
 
 ### BE-7: Retrieval and RAG pipeline
 
