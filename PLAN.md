@@ -4,11 +4,11 @@ The master roadmap. Decisions (D-), proposals (P-) and questions (Q-) are in [DE
 
 ## 1. Current status
 
-**As of 17 December 2026:** FE-1 to FE-13 accepted; the frontend is signed off. The owner reports that real users are satisfied with it. Book covers: file-type icons are accepted for version 1 (D-44). Not tested: a screen reader, real Edge and Safari, and phones. The API contract is frozen at 1.0.0. The owner approved BE-0, the risk spike, on 14 December 2026 (`spikes/be-0/FINDINGS.md`), and BE-1 on 16 December 2026, choosing `asyncpg` and Valkey, RQ and `pypdfium2` (D-47, D-48). BE-1 is merged and awaits the owner's acceptance. BE-2 was approved on 16 December 2026, with the recommendations for Q-14 and Q-16 (D-49, D-50); it is finished and awaits review. BE-3 was approved on 16 December 2026 with Q-15 settled (D-51) and `pathspec` (MPL-2.0, development only) accepted as an exception; it is pushed on `feature/BE-3` and awaits review. BE-4 was approved on 17 December 2026 with the local-store recommendation (D-53, D-54); it is finished in code and awaits review. No other backend phase is approved.
+**As of 17 December 2026:** FE-1 to FE-13 accepted; the frontend is signed off. The owner reports that real users are satisfied with it. Book covers: file-type icons are accepted for version 1 (D-44). Not tested: a screen reader, real Edge and Safari, and phones. The API contract is frozen at 1.0.0. The owner approved BE-0, the risk spike, on 14 December 2026 (`spikes/be-0/FINDINGS.md`), and BE-1 on 16 December 2026, choosing `asyncpg` and Valkey, RQ and `pypdfium2` (D-47, D-48). BE-1 is merged and awaits the owner's acceptance. BE-2 was approved on 16 December 2026, with the recommendations for Q-14 and Q-16 (D-49, D-50); it is finished and awaits review. BE-3 was approved on 16 December 2026 with Q-15 settled (D-51) and `pathspec` (MPL-2.0, development only) accepted as an exception; it is pushed on `feature/BE-3` and awaits review. BE-4 was approved on 17 December 2026 with the local-store recommendation (D-53, D-54); it is merged. BE-5 was approved on 17 December 2026 (RQ on Valkey and `pypdfium2`, scans marked unreadable for now, LibreOffice in the worker image only: D-55, D-56); it is finished in code and awaits review. No other backend phase is approved.
 
 **Decisions recorded 9 December 2026:** specifications approved as baseline (D-17); owner creates the Git/GitHub repository (D-18); CI in FE-1, no deployment without approval (D-19); license policy accepted (D-20).
 
-**Next:** the owner reviews BE-4, then creates a free Supabase project and puts its keys in the git-ignored `.env` files (`apps/api/.env`, `apps/web/.env.local`) so sign-in can be tried for real. Decide P-15 (confirmation emails) at the same time. Still open from BE-0: P-10, P-11 and P-13 and Q-04 (DESIGN.md sections 14 and 15); they are needed from BE-6 and before real users. BE-5 needs its own approval.
+**Next:** the owner reviews BE-5 (and BE-4), then creates a free Supabase project and puts its keys in the git-ignored `.env` files (`apps/api/.env`, `apps/web/.env.local`) so sign-in can be tried for real. Decide P-15 (confirmation emails) at the same time. Still open from BE-0: P-10, P-11 and P-13 and Q-04 (DESIGN.md sections 14 and 15); they are needed from BE-6 and before real users. BE-6 needs its own approval.
 
 Found on the development machine:
 
@@ -103,6 +103,14 @@ Installed in BE-4 (`apps/api`):
 | boto3-stubs[s3], pyyaml, types-pyyaml (dev) | Types for boto3; reading the contract in the contract test (MIT, MIT, Apache-2.0) |
 | SeaweedFS image (`docker compose` only) | A local S3-compatible store for development (Apache-2.0) |
 
+Installed in BE-5 (`apps/api`):
+
+| Package | Purpose |
+| --- | --- |
+| rq 3.1.0 | The job queue on Valkey (BSD-2). Brings `redis` 8.2.1 (the client RQ uses, MIT), `croniter` 8.0.0 (MIT) and `click` (BSD-3) |
+| pypdfium2 5.15.2 | Reads PDF text and page counts (BSD-3 and Apache-2.0; bundles PDFium, BSD-3/Apache-2.0) |
+| LibreOffice (worker image only, `libreoffice-writer-nogui`, `-calc-nogui`, `-impress-nogui`, with DejaVu and Liberation fonts) | Turns Word, Excel, PowerPoint, text and Markdown into PDF. **MPL-2.0**: accepted by the owner on 17 December 2026 as a separate, unmodified program in the worker image only, never linked into our code and not in the API image |
+
 Not installed: Storybook (not needed so far). A package arrives in the phase that needs it.
 
 ### Phase overview
@@ -130,7 +138,7 @@ Not installed: Storybook (not needed so far). A package arrives in the phase tha
 | BE-2 | Database and migrations | Merged; awaiting acceptance |
 | BE-3 | Authentication and authorization | Awaiting review |
 | BE-4 | Shelf, document and storage APIs | Awaiting review |
-| BE-5 | Ingestion and processing | Locked |
+| BE-5 | Ingestion and processing | Awaiting review |
 | BE-6 | Embeddings and vector storage | Locked |
 | BE-7 | Retrieval and RAG pipeline | Locked |
 | BE-8 | Chat API and streaming | Locked |
@@ -402,7 +410,7 @@ This section is a roadmap. Nothing in it may be started without the owner's expl
 | Deliverables | Worker handling all six formats |
 | Testing | Sample set including scans, tables, corrupt and hostile files |
 | Acceptance | Page numbers are right; failures give a friendly reason and keep the original |
-| Status | Locked |
+| Status | Awaiting review. Approved 17 December 2026 with RQ on Valkey and `pypdfium2` (D-47), scans marked unreadable for now (Q-09, D-56) and LibreOffice accepted for the worker image only. Tested with generated PDFs and Office files, a real queue and worker run against Valkey, and a real PostgreSQL. **Not verified:** a book uploaded from a browser and read end to end through the real stack, and Office files from real users (the sample set is generated, not collected); see the report for what ran in Docker |
 
 ### BE-6: Embeddings and vector storage
 

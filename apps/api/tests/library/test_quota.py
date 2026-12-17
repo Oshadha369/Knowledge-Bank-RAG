@@ -14,7 +14,7 @@ def used(database: Database, person: Person) -> int:
 
 @pytest.fixture
 def limits() -> dict[str, Any]:
-    return {"storage_quota_bytes": 300}
+    return {"storage_quota_bytes": int(len(PDF) * 2.5)}
 
 
 def test_the_storage_limit_is_enforced_and_deleting_gives_space_back(
@@ -30,7 +30,7 @@ def test_the_storage_limit_is_enforced_and_deleting_gives_space_back(
             "shelf_id": shelf["id"],
             "filename": "c.pdf",
             "mime_type": "application/pdf",
-            "size_bytes": 100,
+            "size_bytes": len(PDF),
         },
     )
     assert over.status_code == 403 and over.json()["error"]["code"] == "quota_exceeded"

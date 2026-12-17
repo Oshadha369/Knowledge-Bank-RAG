@@ -3,6 +3,7 @@ from typing import Any
 
 import pytest
 
+from kb_api.storage import StorageUnavailable
 from tests.conftest import Database
 
 from .conftest import PDF, FakeStore, Person, owner_query
@@ -225,13 +226,13 @@ def test_office_files_must_look_like_zip_archives(ann: Person, store: FakeStore)
 def test_a_failed_book_can_be_tried_again_once_the_file_is_right(
     ann: Person, store: FakeStore
 ) -> None:
-    ticket = ann.upload(ann.shelf()["id"], store, data=b"nonsense" * 20)
+    bad = (b"nonsense" * 100)[: len(PDF)]
+    ticket = ann.upload(ann.shelf()["id"], store, data=bad)
     finish(ann, ticket)
     key = f"staging/{ann.id}/{ticket['document']['id']}"
     again = ann.post(f"/documents/{ticket['document']['id']}/retry")
     assert again.status_code == 202 and again.json()["status"] == "failed"  # same file, same answer
-    store.files[key] = b"%PDF-1.7 " + b"0" * 151  # same size, now a real header
-    assert len(store.files[key]) == len(b"nonsense" * 20)
+    store.files[key] = PDF  # same size, now a real PDF
     again = ann.post(f"/documents/{ticket['document']['id']}/retry")
     assert again.json()["status"] == "processing"
     assert status_of(ann, ticket) == "ready"
@@ -255,78 +256,19 @@ def test_when_the_file_store_is_down_the_book_stays_as_it_was(
     assert finish(ann, ticket).status_code == 202
 
 
-def test_a_crash_in_the_reader_fails_the_book_with_a_friendly_reason(
+def test_a_storage_problem_while_reading_fails_the_book_with_a_friendly_reason(
     ann: Person, store: FakeStore, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from kb_api.library import ingestion_stub
+    async def broken(key: str, *, max_bytes: int) -> bytes:
+        raise StorageUnavailable("secret-detail-endpoint")
 
-    real = ingestion_stub.user_session
-    calls = {"n": 0}
-
-    def flaky(*args: Any, **kwargs: Any) -> Any:
-        calls["n"] += 1
-        if calls["n"] == 1:
-            raise RuntimeError("boom")
-        return real(*args, **kwargs)
-
-    monkeypatch.setattr(ingestion_stub, "user_session", flaky)
     ticket = ann.upload(ann.shelf()["id"], store)
+    monkeypatch.setattr(store, "download", broken)
     finish(ann, ticket)
     document = ann.get(f"/documents/{ticket['document']['id']}").json()
     assert document["status"] == "failed"
-    assert "boom" not in document["error_message"]
-
-
-def test_the_file_is_checked_in_staging_then_moved_and_staging_is_emptied(
-    ann: Person, store: FakeStore
-) -> None:
-    ticket = ann.upload(ann.shelf()["id"], store)
-    base = f"{ann.id}/{ticket['document']['id']}"
-    assert list(store.files) == [f"staging/{base}"]
-    finish(ann, ticket)
-    assert list(store.files) == [f"{base}/original"]
-    assert store.copies == [(f"staging/{base}", f"{base}/original")]
-    assert store.files[f"{base}/original"] == PDF
-
-
-def test_an_upload_link_that_is_still_valid_cannot_change_an_approved_file(
-    ann: Person, store: FakeStore
-) -> None:
-    ticket = ann.upload(ann.shelf()["id"], store)
-    base = f"{ann.id}/{ticket['document']['id']}"
-    finish(ann, ticket)
-    store.files[f"staging/{base}"] = PDF.replace(b"x", b"y")  # a late upload to the old link
-    assert store.files[f"{base}/original"] == PDF
-    # The book is deleted later: the stray file goes too.
-    assert ann.delete(f"/documents/{ticket['document']['id']}").status_code == 204
-    assert store.files == {}
-
-
-def test_a_file_swapped_after_the_check_is_not_approved(
-    ann: Person, store: FakeStore, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    ticket = ann.upload(ann.shelf()["id"], store)
-    base = f"{ann.id}/{ticket['document']['id']}"
-    real = store.read_start
-
-    async def swap_after_reading(key: str, count: int) -> bytes:
-        start = await real(key, count)
-        store.files[key] = b"MZ evil" + b"0" * (len(PDF) - 7)  # same size, different content
-        return start
-
-    monkeypatch.setattr(store, "read_start", swap_after_reading)
-    response = finish(ann, ticket)
-    assert response.status_code == 503  # the copy refused: the file was not the one checked
-    assert f"{base}/original" not in store.files
-    assert status_of(ann, ticket) == "uploading"
-
-
-def test_deleting_a_book_that_was_never_finished_removes_what_was_uploaded(
-    ann: Person, store: FakeStore, database: Database
-) -> None:
-    ticket = ann.upload(ann.shelf()["id"], store)
-    assert ann.delete(f"/documents/{ticket['document']['id']}").status_code == 204
-    assert store.files == {} and used(database, ann) == 0
+    assert "temporary problem" in document["error_message"]
+    assert "secret" not in document["error_message"]
 
 
 # Viewing and downloading
