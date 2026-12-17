@@ -11,6 +11,7 @@ def make(**values: object) -> Settings:
     base: dict[str, object] = {
         "supabase_url": "https://test-project.supabase.co",
         "valkey_url": "valkey://localhost:6379/0",
+        "embedding_provider": "fake",
         "storage_bucket": "kb-files",
         "storage_access_key_id": "access-key-id",
         "storage_secret_access_key": "secret-access-key",
@@ -175,3 +176,44 @@ def test_the_conversion_limit_must_be_shorter_than_the_job_limit() -> None:
     with pytest.raises(ValueError, match="CONVERT_TIMEOUT"):
         make_settings(convert_timeout_seconds=300, job_timeout_seconds=300)
     assert make_settings(convert_timeout_seconds=100, job_timeout_seconds=300)
+
+
+def test_the_embedding_provider_must_be_chosen_and_gemini_needs_a_key() -> None:
+    with pytest.raises(ValidationError, match="embedding_provider"):
+        Settings(  # type: ignore[call-arg]
+            _env_file=None,
+            **{
+                "supabase_url": "https://test-project.supabase.co",
+                "valkey_url": "valkey://localhost:6379/0",
+                "storage_bucket": "kb-files",
+                "storage_access_key_id": "access-key-id",
+                "storage_secret_access_key": "secret-access-key",
+                "database_url": "postgresql://u:p@localhost/db",
+            },
+        )
+    with pytest.raises(ValidationError, match="KB_GEMINI_API_KEY"):
+        make(database_url="postgresql://u:p@localhost/db", embedding_provider="gemini")
+    ok = make(
+        database_url="postgresql://u:p@localhost/db",
+        embedding_provider="gemini",
+        gemini_api_key="not-a-real-key-1234",
+    )
+    assert "not-a-real-key" not in repr(ok) and "not-a-real-key" not in str(ok)
+
+
+def test_a_blank_gemini_key_counts_as_missing() -> None:
+    with pytest.raises(ValidationError, match="KB_GEMINI_API_KEY"):
+        make(
+            database_url="postgresql://u:p@localhost/db",
+            embedding_provider="gemini",
+            gemini_api_key="  ",
+        )
+
+
+def test_one_embedding_answer_must_fit_in_the_job_time() -> None:
+    with pytest.raises(ValidationError, match="EMBEDDING_TIMEOUT"):
+        make(
+            database_url="postgresql://u:p@localhost/db",
+            embedding_timeout_seconds=100,
+            job_timeout_seconds=120,
+        )

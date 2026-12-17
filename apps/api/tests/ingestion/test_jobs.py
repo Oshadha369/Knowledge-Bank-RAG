@@ -15,8 +15,8 @@ from kb_api.db.engine import create_engine, session_factory
 from kb_api.ingestion import jobs
 from kb_api.ingestion.pipeline import TOOK_TOO_LONG, Runtime
 from kb_api.ingestion.queueing import QUEUE, UNAVAILABLE, RqIngestor, queue_connection
-from tests.conftest import VALKEY_URL, Database, Seed, make_settings
-from tests.ingestion.test_pipeline import Setup
+from tests.conftest import VALKEY_URL, make_settings
+from tests.ingestion.support import Setup
 from tests.pdfs import make_pdf
 
 pytestmark = pytest.mark.anyio
@@ -31,15 +31,6 @@ def connection() -> Iterator[Redis]:
     redis.close()
 
 
-@pytest.fixture
-async def setup(database: Database, seed: Seed) -> AsyncIterator[Setup]:
-    engine = create_engine(database.app_url)
-    try:
-        yield Setup(seed, session_factory(engine), database)
-    finally:
-        await engine.dispose()
-
-
 def use_runtime(monkeypatch: pytest.MonkeyPatch, setup: Setup) -> None:
     """The worker builds its own database connection in its own thread; give it the test one."""
 
@@ -51,6 +42,7 @@ def use_runtime(monkeypatch: pytest.MonkeyPatch, setup: Setup) -> None:
                 factory=session_factory(engine),
                 store=setup.store,
                 converter=setup.converter,
+                embedder=setup.embedder,
                 settings=make_settings(database_url=setup.database.app_url),
             )
         finally:

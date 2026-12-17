@@ -60,6 +60,15 @@ class Settings(BaseSettings):
     convert_timeout_seconds: int = Field(default=120, ge=5, le=900)
     job_timeout_seconds: int = Field(default=300, ge=30, le=3600)
     soffice_path: str = Field(default="soffice", min_length=1, max_length=200)
+    # Embeddings (BE-6). "fake" needs no account and is for development and tests only: its vectors
+    # know no meanings. Real use needs "gemini" and a key (DESIGN.md P-10, P-13).
+    embedding_provider: Literal["fake", "gemini"]
+    gemini_api_key: SecretStr | None = None
+    embedding_model: str = Field(default="gemini-embedding-2", min_length=1, max_length=100)
+    embedding_batch_size: int = Field(default=20, ge=1, le=100)
+    embedding_concurrency: int = Field(default=4, ge=1, le=16)
+    embedding_retries: int = Field(default=4, ge=0, le=10)
+    embedding_timeout_seconds: int = Field(default=30, ge=5, le=120)
     # The role the server signs in as. The migrations give it its rights.
     app_role: str = Field(default="kb_app", pattern=r"^[a-z_][a-z0-9_]{0,62}$")
     cors_origins: Annotated[list[str], NoDecode] = Field(
@@ -141,6 +150,21 @@ class Settings(BaseSettings):
         if "*" in value:
             raise ValueError("list the exact web addresses; '*' is not allowed")
         return value
+
+    @model_validator(mode="after")
+    def _gemini_needs_a_key(self) -> "Settings":
+        blank = self.gemini_api_key is None or not self.gemini_api_key.get_secret_value().strip()
+        if self.embedding_provider == "gemini" and blank:
+            raise ValueError("KB_GEMINI_API_KEY is required when KB_EMBEDDING_PROVIDER is gemini")
+        return self
+
+    @model_validator(mode="after")
+    def _one_embedding_answer_fits_in_the_job(self) -> "Settings":
+        if self.embedding_timeout_seconds + 30 > self.job_timeout_seconds:
+            raise ValueError(
+                "KB_EMBEDDING_TIMEOUT_SECONDS plus 30 must not exceed KB_JOB_TIMEOUT_SECONDS"
+            )
+        return self
 
     @model_validator(mode="after")
     def _conversion_fits_in_the_job(self) -> "Settings":

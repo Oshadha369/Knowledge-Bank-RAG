@@ -13,8 +13,12 @@ from rq.job import Job
 
 from kb_api.config import get_settings
 from kb_api.db.engine import create_engine, session_factory
+from kb_api.embeddings import ProviderBusy, ProviderRejected, make_provider
 from kb_api.ingestion.convert import LibreOfficeConverter
-from kb_api.ingestion.pipeline import TOOK_TOO_LONG, Runtime, fail_document, process_document
+from kb_api.ingestion.errors import Transient
+from kb_api.ingestion.pipeline import TOOK_TOO_LONG, fail_document, process_document
+from kb_api.ingestion.reembed import reembed_document
+from kb_api.ingestion.runtime import Runtime
 from kb_api.storage import S3Store
 
 log = logging.getLogger("kb_api.ingestion")
@@ -37,6 +41,7 @@ async def build_runtime() -> AsyncIterator[Runtime]:
                 public_endpoint=settings.storage_public_endpoint,
             ),
             converter=LibreOfficeConverter(settings.soffice_path, settings.convert_timeout_seconds),
+            embedder=make_provider(settings),
             settings=settings,
         )
     finally:
@@ -53,6 +58,23 @@ def run_job(user_id: str, document_id: str) -> None:
 async def _run(user_id: UUID, document_id: UUID, last_attempt: bool) -> None:
     async with build_runtime() as runtime:
         await process_document(runtime, user_id, document_id, last_attempt=last_attempt)
+
+
+def reembed_job(user_id: str, document_id: str) -> None:
+    """Gives a finished book vectors from the current model (after the model was changed)."""
+    asyncio.run(_reembed(UUID(user_id), UUID(document_id)))
+
+
+async def _reembed(user_id: UUID, document_id: UUID) -> None:
+    async with build_runtime() as runtime:
+        try:
+            await reembed_document(runtime, user_id, document_id)
+        except ProviderBusy:
+            raise Transient("ProviderBusy") from None  # RQ tries again later
+        except ProviderRejected:
+            log.error(
+                "the model refused a book that is being embedded again"
+            )  # trying again is futile
 
 
 def on_failed(

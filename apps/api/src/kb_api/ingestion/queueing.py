@@ -10,7 +10,8 @@ from redis import Redis
 from rq import Callback, Queue, Retry
 
 from kb_api.config import Settings
-from kb_api.ingestion.pipeline import Runtime, fail_document, process_document
+from kb_api.ingestion.pipeline import fail_document, process_document
+from kb_api.ingestion.runtime import Runtime
 
 log = logging.getLogger("kb_api.ingestion")
 

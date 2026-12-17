@@ -13,10 +13,11 @@ from kb_api.auth.ratelimit import RateLimiter
 from kb_api.auth.tokens import TokenVerifier
 from kb_api.config import Settings, get_settings
 from kb_api.db.engine import create_engine, session_factory
+from kb_api.embeddings import make_provider
 from kb_api.errors import install_error_handlers
 from kb_api.ingestion.convert import Converter, LibreOfficeConverter
-from kb_api.ingestion.pipeline import Runtime
 from kb_api.ingestion.queueing import Ingestor, RqIngestor, queue_connection
+from kb_api.ingestion.runtime import Runtime
 from kb_api.logging_setup import configure_logging
 from kb_api.middleware import RequestIdMiddleware
 from kb_api.request_context import HEADER
@@ -62,6 +63,8 @@ def create_app(
             store=file_store,
             # The web server never converts anything: that is the worker's job.
             converter=converter or LibreOfficeConverter(settings.soffice_path, 1),
+            # Nor does it embed: the worker does. Built from the same settings.
+            embedder=make_provider(settings),
             settings=settings,
         )
         app.state.ingestor = ingestor(runtime) if ingestor else RqIngestor(queue, settings, runtime)
