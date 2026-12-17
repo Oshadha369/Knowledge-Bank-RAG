@@ -13,6 +13,7 @@ import uuid
 from collections.abc import AsyncIterator, Iterator
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import anyio.to_thread
 import asyncpg
@@ -26,6 +27,9 @@ from valkey.asyncio import Valkey
 from kb_api.config import Settings
 from kb_api.db.engine import create_engine, session_factory
 from kb_api.main import create_app
+
+if TYPE_CHECKING:
+    from tests.ingestion.support import Setup
 
 API = Path(__file__).resolve().parents[1]
 ADMIN_URL = os.environ.get(
@@ -265,6 +269,7 @@ def make_settings(**changes: object) -> Settings:
         "supabase_url": PROJECT_URL,
         "valkey_url": VALKEY_URL,
         "embedding_provider": "fake",
+        "answer_provider": "fake",
         "storage_bucket": "test-bucket",
         "storage_access_key_id": "test-access-key",
         "storage_secret_access_key": "test-secret-key",
@@ -315,3 +320,15 @@ async def counters() -> AsyncIterator[Valkey]:
         yield client
     finally:
         await client.aclose()
+
+
+@pytest.fixture
+async def setup(database: Database, seed: Seed) -> AsyncIterator["Setup"]:
+    """A book-making helper for the ingestion and answer tests (see tests/ingestion/support.py)."""
+    from tests.ingestion.support import Setup
+
+    engine = create_engine(database.app_url)
+    try:
+        yield Setup(seed, session_factory(engine), database)
+    finally:
+        await engine.dispose()

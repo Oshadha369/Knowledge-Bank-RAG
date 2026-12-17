@@ -27,14 +27,14 @@ MAX_ANSWER_BYTES = 2_000_000
 BUSY_CODES = {401, 403, 408, 429, 500, 502, 503, 504}
 
 
-class _NoRedirects(urllib.request.HTTPRedirectHandler):
+class NoRedirects(urllib.request.HTTPRedirectHandler):
     """A redirect would carry the key header to wherever it points."""
 
     def redirect_request(self, *args: object, **kwargs: object) -> None:
         return None
 
 
-_OPENER = urllib.request.build_opener(_NoRedirects)
+OPENER = urllib.request.build_opener(NoRedirects)
 
 
 class GeminiEmbedder:
@@ -91,12 +91,12 @@ class GeminiEmbedder:
             headers={"Content-Type": "application/json", "x-goog-api-key": self._key},
         )
         try:
-            with _OPENER.open(request, timeout=self._timeout) as answer:
+            with OPENER.open(request, timeout=self._timeout) as answer:
                 data: Any = json.loads(answer.read(MAX_ANSWER_BYTES))
         except urllib.error.HTTPError as problem:
             problem.close()
             if problem.code in BUSY_CODES:
-                raise ProviderBusy(f"model answered {problem.code}", _wait(problem)) from None
+                raise ProviderBusy(f"model answered {problem.code}", wait_hint(problem)) from None
             raise ProviderRejected(f"model answered {problem.code}") from None
         except (urllib.error.URLError, TimeoutError, ConnectionError, OSError):
             raise ProviderBusy("could not reach the model") from None
@@ -109,7 +109,7 @@ class GeminiEmbedder:
         return [float(x) for x in values]
 
 
-def _wait(problem: urllib.error.HTTPError) -> float | None:
+def wait_hint(problem: urllib.error.HTTPError) -> float | None:
     value = problem.headers.get("Retry-After") if problem.headers else None
     try:
         seconds = float(value) if value is not None else None

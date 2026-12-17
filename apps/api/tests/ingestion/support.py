@@ -28,7 +28,9 @@ class Setup:
         self.store = FakeStore()
         self.converter = FakeConverter()
         self.embedder: Any = FakeEmbedder()
-        self.owner: uuid.UUID | None = None
+        self.owner: uuid.UUID | None = None  # the first person made; the default owner of books
+        self._shelves: dict[uuid.UUID, uuid.UUID] = {}
+        self._owner_of: dict[uuid.UUID, uuid.UUID] = {}
 
     def runtime(self, **settings: Any) -> Runtime:
         return Runtime(
@@ -39,34 +41,52 @@ class Setup:
             settings=make_settings(database_url=self.database.app_url, **settings),
         )
 
+    async def person(self) -> uuid.UUID:
+        person = await self.seed.person()
+        self.owner = self.owner or person
+        return person
+
     async def book(
-        self, data: bytes, extension: str = "pdf", status: str = "processing"
+        self,
+        data: bytes,
+        extension: str = "pdf",
+        status: str = "processing",
+        *,
+        name: str = "Book",
+        owner: uuid.UUID | None = None,
+        shelf: uuid.UUID | None = None,
     ) -> uuid.UUID:
         """A book in the state `complete` leaves it in: the file is in its final place."""
-        self.owner = self.owner or await self.seed.person()
-        shelf = await self.seed.shelf(self.owner)
-        key = f"{self.owner}/{uuid.uuid4()}/original"
+        owner = owner or self.owner or await self.person()
+        if shelf is None:
+            if owner not in self._shelves:
+                self._shelves[owner] = await self.seed.shelf(owner)
+            shelf = self._shelves[owner]
+        key = f"{owner}/{uuid.uuid4()}/original"
         document = await self.seed.db.fetchval(
             "INSERT INTO documents (user_id, shelf_id, name, original_filename, mime_type, "
-            "size_bytes, storage_key, status) VALUES ($1, $2, 'Book', $3, $4, $5, $6, $7) "
+            "size_bytes, storage_key, status) VALUES ($1, $2, $8, $3, $4, $5, $6, $7) "
             "RETURNING id",
-            self.owner,
+            owner,
             shelf,
             f"book.{extension}",
             MIME[extension],
             len(data),
             key,
             status,
+            name,
         )
         await self.seed.db.execute(
             "INSERT INTO ingestion_jobs (document_id, status) VALUES ($1, 'queued')", document
         )
         self.store.files[key] = data
+        self._owner_of[uuid.UUID(str(document))] = owner
         return uuid.UUID(str(document))
 
     async def run(self, document: uuid.UUID, *, last: bool = True, **settings: Any) -> None:
-        assert self.owner is not None
-        await process_document(self.runtime(**settings), self.owner, document, last_attempt=last)
+        await process_document(
+            self.runtime(**settings), self._owner_of[document], document, last_attempt=last
+        )
 
     async def row(self, document: uuid.UUID) -> Any:
         return await self.seed.db.fetchrow("SELECT * FROM documents WHERE id = $1", document)
