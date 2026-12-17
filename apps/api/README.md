@@ -73,6 +73,9 @@ and names it. See [.env.example](.env.example).
 | `KB_EMBEDDING_PROVIDER` | `fake` (a stand-in with no meanings, for development and tests) or `gemini`. Required: there is no default, so a real site never runs on the stand-in by accident |
 | `KB_GEMINI_API_KEY`, `KB_EMBEDDING_MODEL` | The Gemini key (required for `gemini`, never committed) and the model, default `gemini-embedding-2` |
 | `KB_EMBEDDING_BATCH_SIZE`, `KB_EMBEDDING_CONCURRENCY`, `KB_EMBEDDING_RETRIES`, `KB_EMBEDDING_TIMEOUT_SECONDS` | Passages per round (20), requests at once (4), times a busy model is waited for (4), seconds for one answer (30) |
+| `KB_ANSWER_PROVIDER` | `fake` (copies a sentence out of the best passage; development and tests only) or `gemini`. Required, no default |
+| `KB_ANSWER_MODEL`, `KB_ANSWER_TIMEOUT_SECONDS` | The answering model (default `gemini-3.5-flash-lite`) and seconds to wait for it (60) |
+| `KB_RETRIEVAL_CANDIDATES`, `KB_RETRIEVAL_PASSAGES` | Passages each search finds (30) and passages sent to the model (10) |
 | `KB_LOG_LEVEL` | `debug`, `info`, `warning` or `error` |
 
 ## Sign-in and who is calling
