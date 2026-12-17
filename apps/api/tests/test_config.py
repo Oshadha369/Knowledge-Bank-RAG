@@ -10,6 +10,9 @@ def make(**values: object) -> Settings:
     base: dict[str, object] = {
         "supabase_url": "https://test-project.supabase.co",
         "valkey_url": "valkey://localhost:6379/0",
+        "storage_bucket": "kb-files",
+        "storage_access_key_id": "access-key-id",
+        "storage_secret_access_key": "secret-access-key",
     }
     return Settings(_env_file=None, **{**base, **values})  # type: ignore[arg-type]
 
@@ -35,6 +38,75 @@ def test_start_fails_without_the_sign_in_project_or_the_counters(
         Settings(_env_file=None, database_url=GOOD_URL)  # type: ignore[arg-type,call-arg]
     assert "supabase_url" in str(caught.value)
     assert "valkey_url" in str(caught.value)
+
+
+def test_start_fails_without_the_file_storage_settings(monkeypatch: pytest.MonkeyPatch) -> None:
+    for name in ("STORAGE_BUCKET", "STORAGE_ACCESS_KEY_ID", "STORAGE_SECRET_ACCESS_KEY"):
+        monkeypatch.delenv(f"KB_{name}", raising=False)
+    with pytest.raises(ValidationError) as caught:
+        Settings(  # type: ignore[call-arg]
+            _env_file=None,
+            database_url=GOOD_URL,
+            supabase_url="https://test-project.supabase.co",
+            valkey_url="valkey://localhost:6379/0",
+        )
+    for name in ("storage_bucket", "storage_access_key_id", "storage_secret_access_key"):
+        assert name in str(caught.value)
+
+
+def test_the_storage_keys_never_appear_in_errors_or_reprs() -> None:
+    with pytest.raises(ValidationError) as caught:
+        make(
+            database_url=GOOD_URL,
+            storage_access_key_id="key-id-12345",
+            storage_endpoint="ftp://secret-host/x",
+        )
+    assert "key-id-12345" not in str(caught.value) and "secret-host" not in str(caught.value)
+    assert "secret-access-key" not in repr(make(database_url=GOOD_URL))
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        ("https://acct.r2.cloudflarestorage.com/", "https://acct.r2.cloudflarestorage.com"),
+        ("http://localhost:8333", "http://localhost:8333"),
+        ("http://storage:8333", "http://storage:8333"),  # a service name inside Docker
+        ("", None),
+    ],
+)
+def test_a_storage_address_is_tidied_or_refused(value: str, expected: str | None) -> None:
+    assert make(database_url=GOOD_URL, storage_endpoint=value).storage_endpoint == expected
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "http://files.example.com",  # plain http over the internet
+        "ftp://x",
+        "https://files.example.com/bucket",
+        "https://user:pw@files.example.com",
+        "files.example.com",
+        "http://[fe80::1]:8333",
+    ],
+)
+def test_an_unsafe_storage_address_is_refused(value: str) -> None:
+    with pytest.raises(ValidationError):
+        make(database_url=GOOD_URL, storage_public_endpoint=value)
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"storage_bucket": "ab"},
+        {"max_file_bytes": 0},
+        {"storage_quota_bytes": 0},
+        {"upload_url_seconds": 10},
+        {"upload_url_seconds": 100_000},
+    ],
+)
+def test_limits_must_be_sensible(changes: dict[str, object]) -> None:
+    with pytest.raises(ValidationError):
+        make(database_url=GOOD_URL, **changes)
 
 
 @pytest.mark.parametrize(
