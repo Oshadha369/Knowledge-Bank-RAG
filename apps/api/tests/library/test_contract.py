@@ -77,8 +77,8 @@ def body_schema(document: dict[str, Any], operation: dict[str, Any]) -> dict[str
 
 def response_schema(document: dict[str, Any], operation: dict[str, Any], status: str) -> Any:
     content = operation["responses"][status].get("content")
-    if not content:
-        return None
+    if not content or "application/json" not in content:
+        return None  # nothing, or a stream of events (checked in test_chat.py)
     return schema_of(document, content["application/json"]["schema"])
 
 
@@ -164,14 +164,12 @@ def test_the_operations_not_built_yet_are_the_ones_of_later_phases(
     built: FastAPI, contract: dict[str, Any]
 ) -> None:
     missing = set(operations(contract)) - set(operations(built.openapi(), API_PREFIX))
-    # BE-9 (account, annotations, notes, reading state) and BE-8 (chat).
+    # BE-9 (account, annotations, notes, reading state).
     expected = {
         "getMe", "updateMe", "deleteMe", "exportMyData",
         "listHighlights", "createHighlight", "updateHighlight", "deleteHighlight",
         "listBookmarks", "createBookmark", "deleteBookmark",
         "listNotes", "createNote", "updateNote", "deleteNote",
         "getReadingState", "saveReadingState",
-        "listChats", "createChat", "updateChat", "deleteChat",
-        "listMessages", "askQuestion", "stopMessage", "regenerateMessage",
     }  # fmt: skip
     assert missing == expected

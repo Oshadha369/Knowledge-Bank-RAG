@@ -140,3 +140,32 @@ async def test_passages_may_wait_for_their_vector_but_only_as_a_pair(
         assert await connection.fetchval("SELECT count(*) FROM document_chunks") == 1
     finally:
         await connection.close()
+
+
+async def test_the_app_role_ends_a_forgotten_transaction(fresh_database: Database) -> None:
+    db = fresh_database
+    sql = (
+        "SELECT s.setconfig FROM pg_db_role_setting s JOIN pg_roles r ON r.oid = s.setrole "
+        "WHERE r.rolname = $1"
+    )
+    await migrate_in_test(db, "head")
+    connection = await asyncpg.connect(db.owner_url)
+    try:
+        assert await connection.fetchval(sql, db.role) == [
+            "idle_in_transaction_session_timeout=60s"
+        ]
+    finally:
+        await connection.close()
+    # And it is what a connection of the role really gets.
+    app = await asyncpg.connect(db.app_url)
+    try:
+        assert await app.fetchval("SHOW idle_in_transaction_session_timeout") == "1min"
+    finally:
+        await app.close()
+
+    await migrate_in_test(db, "0002", up=False)
+    connection = await asyncpg.connect(db.owner_url)
+    try:
+        assert await connection.fetchval(sql, db.role) is None
+    finally:
+        await connection.close()

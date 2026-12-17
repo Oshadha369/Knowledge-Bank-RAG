@@ -85,6 +85,8 @@ class Settings(BaseSettings):
     answer_timeout_seconds: int = Field(default=60, ge=5, le=300)
     retrieval_candidates: int = Field(default=30, ge=1, le=200)
     retrieval_passages: int = Field(default=10, ge=1, le=20)
+    # Chat (BE-8): questions one person may ask in a day (UTC). Writing an answer again counts.
+    daily_question_limit: int = Field(default=100, ge=1, le=100_000)
     # The role the server signs in as. The migrations give it its rights.
     app_role: str = Field(default="kb_app", pattern=r"^[a-z_][a-z0-9_]{0,62}$")
     cors_origins: Annotated[list[str], NoDecode] = Field(

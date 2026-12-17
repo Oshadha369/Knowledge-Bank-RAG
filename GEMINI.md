@@ -47,7 +47,7 @@ This is the agreed baseline. PLAN.md section 1 records what is installed. Do not
 
 **Frontend:** Next.js (App Router), React, TypeScript (strict); Tailwind CSS, shadcn/ui (Radix), Lucide; TanStack Query; Zustand; React Hook Form + Zod; PDF.js via react-pdf with a custom highlight layer; fetch + SSE parser; MSW + OpenAPI-generated types; Vitest, Testing Library, Playwright, axe-core; Storybook optional.
 
-**Backend (approved one phase at a time; BE-0 to BE-7 so far):** Python 3.11, FastAPI, Pydantic v2, Uvicorn; SQLAlchemy 2 (async) on `asyncpg` (not psycopg, D-48), pgvector-python, Alembic. The specifications add Supabase (PostgreSQL + Auth), Cloudflare R2, Redis and Google Gemini; DESIGN.md D-47 swaps Redis for Valkey and ARQ for RQ.
+**Backend (approved one phase at a time; BE-0 to BE-8 so far):** Python 3.11, FastAPI, Pydantic v2, Uvicorn; SQLAlchemy 2 (async) on `asyncpg` (not psycopg, D-48), pgvector-python, Alembic. The specifications add Supabase (PostgreSQL + Auth), Cloudflare R2, Redis and Google Gemini; DESIGN.md D-47 swaps Redis for Valkey and ARQ for RQ.
 
 **Tooling:** pnpm workspaces + Turborepo, GitHub Actions.
 

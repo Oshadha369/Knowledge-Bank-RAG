@@ -10,8 +10,10 @@ chat endpoints and the event stream.
 
 import logging
 import time
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator, AsyncIterator
+from contextlib import aclosing
 from dataclasses import dataclass
+from typing import cast
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -29,7 +31,7 @@ from kb_api.rag.prompt import (
     build_rewrite_prompt,
 )
 from kb_api.rag.retrieval import Scope, retrieve
-from kb_api.rag.types import Finished, Passage, Token
+from kb_api.rag.types import Citation, Finished, Passage, Token
 
 log = logging.getLogger("kb_api.rag")
 
@@ -74,6 +76,39 @@ class RagService:
         one_line = " ".join(rewritten.split())[:MAX_REWRITTEN]
         return one_line or question
 
+    async def prepare(self, question: str, history: list[str]) -> tuple[str, list[float]]:
+        """The question as it will be searched for (rewritten if it was a follow-up) and its
+        meaning vector. Both call the model, so this needs no database and a caller should not
+        hold a transaction open while it runs."""
+        question = question.strip()[:MAX_QUESTION]
+        search_text = await self.standalone_question(question, history[-MAX_HISTORY:])
+        (vector,) = await embed_texts(
+            self._embedder,
+            [as_query(search_text)],
+            retries=self._limits.embedding_retries,
+            deadline=time.monotonic() + self._limits.embedding_seconds,
+        )
+        return search_text, vector
+
+    async def search(
+        self,
+        db: AsyncSession,
+        search_text: str,
+        vector: list[float],
+        *,
+        mentioned_document_ids: tuple[UUID, ...] = (),
+        shelf_id: UUID | None = None,
+    ) -> list[Passage]:
+        return await retrieve(
+            db,
+            question=search_text,
+            query_vector=vector,
+            model=self._embedder.model,
+            scope=Scope(mentioned_document_ids, shelf_id),
+            candidates=self._limits.candidates,
+            limit=self._limits.passages,
+        )
+
     async def find_passages(
         self,
         db: AsyncSession,
@@ -85,22 +120,13 @@ class RagService:
     ) -> tuple[str, list[Passage]]:
         """The question as it was searched for (rewritten if it was a follow-up), and the passages
         found, best first."""
-        question = question.strip()[:MAX_QUESTION]
-        search_text = await self.standalone_question(question, history[-MAX_HISTORY:])
-        (vector,) = await embed_texts(
-            self._embedder,
-            [as_query(search_text)],
-            retries=self._limits.embedding_retries,
-            deadline=time.monotonic() + self._limits.embedding_seconds,
-        )
-        passages = await retrieve(
+        search_text, vector = await self.prepare(question, history)
+        passages = await self.search(
             db,
-            question=search_text,
-            query_vector=vector,
-            model=self._embedder.model,
-            scope=Scope(mentioned_document_ids, shelf_id),
-            candidates=self._limits.candidates,
-            limit=self._limits.passages,
+            search_text,
+            vector,
+            mentioned_document_ids=mentioned_document_ids,
+            shelf_id=shelf_id,
         )
         return search_text, passages
 
@@ -123,15 +149,34 @@ class RagService:
             mentioned_document_ids=mentioned_document_ids,
             shelf_id=shelf_id,
         )
+        async for event in self.answer_from(search_text, passages):
+            yield event
+
+    async def answer_from(
+        self, search_text: str, passages: list[Passage]
+    ) -> AsyncIterator[Token | Finished]:
+        """The second half of `answer`, for a caller that found the passages in a database session
+        of its own and closed it: no connection is held while the model writes."""
         if not passages:  # nothing to ground an answer in: do not ask the model at all
             yield Token(NOT_FOUND)
             yield Finished(NOT_FOUND, [], not_found=True)
             return
         written: list[str] = []
-        async for piece in self._model.stream(SYSTEM, build_prompt(search_text, passages)):
-            written.append(piece)
-            yield Token(piece)
+        prompt = build_prompt(search_text, passages)
+        # `aclosing`: the model's stream is closed as soon as this one is, not when it is collected.
+        stream = cast("AsyncGenerator[str, None]", self._model.stream(SYSTEM, prompt))
+        async with aclosing(stream) as pieces:
+            async for piece in pieces:
+                written.append(piece)
+                yield Token(piece)
         yield self._check("".join(written), passages_count=len(passages), passages=passages)
+
+    @staticmethod
+    def partial(written: str, passages: list[Passage]) -> tuple[str, list[Citation]]:
+        """What to keep of an answer that stopped early: the words so far, without source numbers
+        that name nothing, and the sources it did name."""
+        cleaned, _ = remove_invented(written, len(passages))
+        return cleaned.strip(), citations_for(cleaned, passages)
 
     @staticmethod
     def _check(answer: str, *, passages_count: int, passages: list[Passage]) -> Finished:

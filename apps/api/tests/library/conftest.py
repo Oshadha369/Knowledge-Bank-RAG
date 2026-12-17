@@ -13,6 +13,7 @@ from valkey.asyncio import Valkey
 
 from kb_api.ingestion.queueing import InlineIngestor
 from kb_api.main import create_app
+from kb_api.rag.service import RagService
 from kb_api.storage import SignedRequest, StorageUnavailable, StoredObject
 from tests.auth.support import Signer, Source
 from tests.conftest import VALKEY_URL, Database, make_settings
@@ -174,8 +175,18 @@ def limits() -> dict[str, Any]:
 
 
 @pytest.fixture
+def rag() -> RagService | None:
+    """The answering pipeline a test module may replace (None: the one the settings describe)."""
+    return None
+
+
+@pytest.fixture
 def web(
-    database: Database, store: FakeStore, limits: dict[str, Any], converter: FakeConverter
+    database: Database,
+    store: FakeStore,
+    limits: dict[str, Any],
+    converter: FakeConverter,
+    rag: RagService | None,
 ) -> Iterator[TestClient]:
     async def prepare() -> None:
         connection = await asyncpg.connect(database.owner_url)
@@ -197,6 +208,7 @@ def web(
         storage=store,
         converter=converter,
         ingestor=InlineIngestor,
+        rag=rag,
     )
     with TestClient(app, raise_server_exceptions=False) as client:
         yield client
