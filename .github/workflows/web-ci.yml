@@ -1,22 +1,58 @@
 name: web-ci
 
+# Runs for pull requests, and for what lands on main or develop. A feature branch is not also run
+# on every push: its pull request already covers it, so nothing is built twice. Only changes that
+# can affect the web app (or the contract it is built from) start it.
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    branches: [main, develop]
+    paths:
+      - "apps/web/**"
+      - "packages/**"
+      - "contracts/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - ".npmrc"
+      - "redocly.yaml"
+      - "turbo.json"
+      - ".prettierrc*"
+      - ".prettierignore"
+      - ".github/workflows/web-ci.yml"
   push:
-    branches: [main, develop, "feature/**", "bug/**"]
+    branches: [main, develop]
+    paths:
+      - "apps/web/**"
+      - "packages/**"
+      - "contracts/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - ".npmrc"
+      - "redocly.yaml"
+      - "turbo.json"
+      - ".prettierrc*"
+      - ".prettierignore"
+      - ".github/workflows/web-ci.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+# A newer push to the same pull request replaces the run still going. Runs on main and develop are
+# never cancelled, so each merge keeps its own result.
 concurrency:
-  group: web-ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: web-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   check:
+    # A draft pull request is not checked until it is marked ready.
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     # The browser tests run in three engines.
-    timeout-minutes: 45
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -34,9 +70,13 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
+        timeout-minutes: 10
       - run: pnpm build
+        timeout-minutes: 10
       - run: pnpm --filter web exec playwright install --with-deps chromium firefox webkit
+        timeout-minutes: 10
       - run: pnpm test:e2e
+        timeout-minutes: 25
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

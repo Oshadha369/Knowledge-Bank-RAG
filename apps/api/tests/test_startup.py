@@ -53,3 +53,17 @@ def test_the_message_does_not_repeat_the_password() -> None:
     assert "KB_DATABASE_URL" in done.stderr
     assert "secret-pass" not in done.stderr + done.stdout
     assert "secret-not-for-logs" not in done.stderr + done.stdout
+
+
+def test_the_interactive_api_pages_can_be_switched_off() -> None:
+    from fastapi.testclient import TestClient
+
+    from kb_api.main import create_app
+    from tests.conftest import make_settings
+
+    for enabled, expected in ((True, 200), (False, 404)):
+        app = create_app(make_settings(api_docs=enabled))
+        with TestClient(app) as client:
+            assert client.get("/docs").status_code == expected
+            assert client.get("/openapi.json").status_code == expected
+            assert client.get("/api/v1/health").status_code == 200

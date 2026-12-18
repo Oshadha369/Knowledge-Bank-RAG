@@ -1,19 +1,41 @@
 name: api-ci
 
+# Runs for pull requests, and for what lands on main or develop. A feature branch is not also run
+# on every push: its pull request already covers it, so nothing is built twice. Only changes that
+# can affect the API start it.
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    branches: [main, develop]
+    paths:
+      - "apps/api/**"
+      - "compose.yaml"
+      - "docker/**"
+      - "contracts/**"
+      - ".github/workflows/api-ci.yml"
   push:
-    branches: [main, develop, "feature/**", "bug/**"]
+    branches: [main, develop]
+    paths:
+      - "apps/api/**"
+      - "compose.yaml"
+      - "docker/**"
+      - "contracts/**"
+      - ".github/workflows/api-ci.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+# A newer push to the same pull request replaces the run still going. Runs on main and develop are
+# never cancelled, so each merge keeps its own result.
 concurrency:
-  group: api-ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: api-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   check:
+    # A draft pull request is not checked until it is marked ready.
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 15
     services:
@@ -55,14 +77,19 @@ jobs:
       - run: uv run ruff check .
       - run: uv run mypy
       - run: uv run pytest -q -W error
+        timeout-minutes: 10
 
   stack:
-    # The one-command stack must start and answer, as the acceptance says.
+    # The one-command stack must start and answer, as the acceptance says. It starts only once the
+    # quick checks pass: building the images is the expensive part and is pointless for code that
+    # already fails lint or tests.
+    needs: check
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - run: docker compose up -d --build --wait --wait-timeout 120
+        timeout-minutes: 12
       - run: curl --fail --silent http://127.0.0.1:8000/api/v1/health
       - name: The file storage answers
         run: docker compose exec -T storage wget -q -O /dev/null http://127.0.0.1:8333/status
@@ -70,6 +97,7 @@ jobs:
         run: docker compose ps --status running --services | grep -qx worker
       - name: The real LibreOffice converts files (the worker image)
         run: docker compose run --rm worker-test
+        timeout-minutes: 8
       - name: The migration ran, and the app role cannot skip row-level security
         run: |
           docker compose exec -T db psql -U postgres -d knowledge_bank -tAc \
