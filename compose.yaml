@@ -100,6 +100,8 @@ services:
       # Your Supabase project, from a git-ignored .env file next to this one or from the shell. With
       # the placeholder the stack starts, but nobody can sign in.
       KB_SUPABASE_URL: ${KB_SUPABASE_URL:-https://your-project.supabase.co}
+      # Optional, the api only: lets deleting an account also remove the person's Supabase login.
+      KB_SUPABASE_SERVICE_ROLE_KEY: ${KB_SUPABASE_SERVICE_ROLE_KEY:-}
       KB_VALKEY_URL: valkey://cache:6379/0
       KB_STORAGE_BUCKET: knowledge-bank-files
       KB_STORAGE_ACCESS_KEY_ID: local-access-key

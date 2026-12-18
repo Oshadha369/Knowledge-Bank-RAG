@@ -361,3 +361,13 @@ class UsageEvent(Base):
     tokens_in: Mapped[int | None] = mapped_column(Integer)
     tokens_out: Mapped[int | None] = mapped_column(Integer)
     created_at: Mapped[datetime] = _created()
+
+
+class DeletedAccount(Base):
+    """Remembered for an hour after an account is deleted, so a token that is still valid cannot
+    bring a new, empty profile back to life (no foreign key: the profile is gone)."""
+
+    __tablename__ = "deleted_accounts"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    deleted_at: Mapped[datetime] = _created()

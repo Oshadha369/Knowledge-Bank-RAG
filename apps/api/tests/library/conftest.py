@@ -181,12 +181,19 @@ def rag() -> RagService | None:
 
 
 @pytest.fixture
+def auth_admin() -> Any:
+    """The stand-in for Supabase's admin API (None: the one the settings describe)."""
+    return None
+
+
+@pytest.fixture
 def web(
     database: Database,
     store: FakeStore,
     limits: dict[str, Any],
     converter: FakeConverter,
     rag: RagService | None,
+    auth_admin: Any,
 ) -> Iterator[TestClient]:
     async def prepare() -> None:
         connection = await asyncpg.connect(database.owner_url)
@@ -209,6 +216,7 @@ def web(
         converter=converter,
         ingestor=InlineIngestor,
         rag=rag,
+        auth_admin=auth_admin,
     )
     with TestClient(app, raise_server_exceptions=False) as client:
         yield client

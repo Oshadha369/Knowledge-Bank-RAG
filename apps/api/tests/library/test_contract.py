@@ -160,16 +160,6 @@ def _first_not_null(prop: dict[str, Any]) -> dict[str, Any]:
     return prop
 
 
-def test_the_operations_not_built_yet_are_the_ones_of_later_phases(
-    built: FastAPI, contract: dict[str, Any]
-) -> None:
+def test_every_operation_of_the_contract_is_built(built: FastAPI, contract: dict[str, Any]) -> None:
     missing = set(operations(contract)) - set(operations(built.openapi(), API_PREFIX))
-    # BE-9 (account, annotations, notes, reading state).
-    expected = {
-        "getMe", "updateMe", "deleteMe", "exportMyData",
-        "listHighlights", "createHighlight", "updateHighlight", "deleteHighlight",
-        "listBookmarks", "createBookmark", "deleteBookmark",
-        "listNotes", "createNote", "updateNote", "deleteNote",
-        "getReadingState", "saveReadingState",
-    }  # fmt: skip
-    assert missing == expected
+    assert missing == set()
