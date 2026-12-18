@@ -97,6 +97,8 @@ class Settings(BaseSettings):
     cors_origins: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: ["http://localhost:3000"]
     )
+    # The interactive API pages (/docs, /redoc, /openapi.json). Switch them off in production.
+    api_docs: bool = True
     log_level: Literal["debug", "info", "warning", "error"] = "info"
 
     @field_validator("database_url", "migration_database_url")
