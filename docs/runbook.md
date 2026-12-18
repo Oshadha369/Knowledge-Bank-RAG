@@ -66,8 +66,16 @@ restores it into an empty database and refuses one that already has tables.
 - Schedule: daily at least, kept for 14 days, in a different place from the database. **TBD
   host**: Supabase paid plans have daily backups and point-in-time recovery, the free plan has
   neither, so use the script (from a scheduled job) on the free plan.
-- The backup role must be allowed to read every row (the owner). With a login that is not,
-  `pg_dump` stops with an error rather than write a partial backup.
+- The backup role must read every row, ignoring row-level security: a superuser, or a login with
+  `BYPASSRLS` (best: a dedicated read-only backup role). Even the table owner is not enough,
+  because the tables force their policies; `pg_dump` then stops with an error and the script
+  keeps no file. Whether Supabase's `postgres` role may do this is **not verified**: check it on
+  the real project.
+- Give the script the connection through `PGHOST`, `PGPORT`, `PGUSER`, `PGDATABASE` and
+  `PGPASSWORD` (not a URL on the command line, where other users of the machine could see it),
+  and a folder outside the repository as its argument: it refuses a folder inside a git work tree.
+- Only the `public` schema is saved. Sign-in data (`auth`) is Supabase's to back up.
+- The script writes the file unencrypted: encrypt it before it leaves the machine.
 - Backups hold personal data. Encrypt them at rest, restrict who can read them, and delete old
   ones. A deleted account stays in older backups until they expire: say so in the privacy policy.
 
@@ -75,8 +83,10 @@ restores it into an empty database and refuses one that already has tables.
 (**TBD host**), and add a lifecycle rule that expires `staging/` after a day (upload leftovers).
 
 **Restore drill.** A backup that was never restored is a hope. Run `scripts/restore-drill.sh`
-against the local stack, and once a quarter against a copy of production: it backs up,
-restores into a scratch database, compares every table's row count and deletes the copy.
+against the local stack: it backs up, restores into a scratch database, compares every table's
+row count, checks that the application's role can read each table, and deletes the copy. It
+only works on the local stack. Once a quarter, do the same by hand with the two scripts against a
+copy of production.
 After a real restore run `alembic upgrade head`, then the checks in section 3 step 4.
 
 **After a restore.** Books whose passages were embedded by another model show up in

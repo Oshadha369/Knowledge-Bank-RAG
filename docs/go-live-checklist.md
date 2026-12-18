@@ -12,6 +12,8 @@ only after checking it on the real thing. BE-10 prepared this list; none of it i
       barred).
 - [ ] **P-15** How confirmation emails reach people (custom SMTP on Supabase).
 - [ ] **P-18** Error tracking (Sentry) and **P-19** load-test tool.
+- [ ] Production settings: `KB_API_DOCS=false` (hides `/docs`, `/redoc`, `/openapi.json`); the address
+  limit sees the real client address behind the load balancer (needs a forwarded-header setting).
 - [ ] **P-16** Answer caching: wanted or not.
 - [ ] Review and approve the privacy policy and terms (`docs/privacy-policy-DRAFT.md`,
       `docs/terms-DRAFT.md`); they are drafts, not legal advice.
