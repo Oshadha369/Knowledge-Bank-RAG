@@ -1,5 +1,6 @@
 """Settings, read once at startup from KB_ environment variables."""
 
+import re
 from functools import lru_cache
 from typing import Annotated, Literal
 from urllib.parse import urlsplit
@@ -35,6 +36,10 @@ class Settings(BaseSettings):
     supabase_url: str
     # Who a token is for. Supabase puts "authenticated" in tokens of signed-in people.
     jwt_audience: str = "authenticated"
+    # Optional. The project's service-role key lets account deletion also remove the person's
+    # Supabase login. It can do anything to the project's users: keep it in the server's
+    # environment only. Without it the login of a deleted account stays.
+    supabase_service_role_key: SecretStr | None = None
     # Where the request counters live (Valkey).
     valkey_url: SecretStr
     # Requests one person (or one address, before sign-in) may make in a minute.
@@ -105,6 +110,16 @@ class Settings(BaseSettings):
             # Pydantic's own message would repeat the address, password included.
             raise ValueError("must be a postgresql:// address") from None
         return value
+
+    @field_validator("supabase_service_role_key")
+    @classmethod
+    def _plain_key(cls, value: SecretStr | None) -> SecretStr | None:
+        if value is None or not value.get_secret_value().strip():
+            return None
+        # A key with a space or a line break in it would end up in an error message.
+        if not re.fullmatch(r"[A-Za-z0-9._\-]{1,2000}", value.get_secret_value().strip()):
+            raise ValueError("must be the key only, with no spaces or line breaks")
+        return SecretStr(value.get_secret_value().strip())
 
     @field_validator("supabase_url")
     @classmethod

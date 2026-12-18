@@ -77,6 +77,7 @@ and names it. See [.env.example](.env.example).
 | `KB_ANSWER_MODEL`, `KB_ANSWER_TIMEOUT_SECONDS` | The answering model (default `gemini-3.5-flash-lite`) and seconds to wait for it (60) |
 | `KB_RETRIEVAL_CANDIDATES`, `KB_RETRIEVAL_PASSAGES` | Passages each search finds (30) and passages sent to the model (10) |
 | `KB_DAILY_QUESTION_LIMIT` | Questions one person may ask a day, UTC (default 100). Writing an answer again counts |
+| `KB_SUPABASE_SERVICE_ROLE_KEY` | Optional secret. With it, deleting an account also removes the person's Supabase login; without it the login stays. Never commit it |
 | `KB_LOG_LEVEL` | `debug`, `info`, `warning` or `error` |
 
 ## Sign-in and who is calling
