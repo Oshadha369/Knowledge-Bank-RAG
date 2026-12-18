@@ -1,23 +1,42 @@
 #!/bin/sh
-# Writes a compressed backup of the whole database to a file (BE-10, docs/runbook.md section 4).
+# Writes a compressed backup of the application's data to a file (BE-10, docs/runbook.md section 4).
 #
-#   KB_BACKUP_DATABASE_URL=postgresql://... scripts/backup-db.sh [folder]
+#   PGHOST=... PGPORT=5432 PGUSER=kb_backup PGDATABASE=postgres PGPASSWORD=... \
+#     scripts/backup-db.sh /path/outside/the/repository
 #
-# The address must be a role that may read every row: the table owner of a Supabase project, or a
-# superuser. The tables use row-level security, so a plain login would be refused by pg_dump with an
-# error (it never writes a partial backup quietly). The address is read from the environment so it
-# does not appear in the process list or in shell history. Backups hold people's data: keep them
-# private, encrypted at rest, and delete old ones.
+# The connection comes from the standard libpq variables (PGHOST, PGPORT, PGUSER, PGDATABASE and
+# PGPASSWORD or PGPASSFILE), never from the command line, so the password is not visible to other
+# users of the machine in the process list.
+#
+# The role must be able to read every row, ignoring row-level security (a superuser or a role with
+# BYPASSRLS: runbook section 4). Even the table owner is not enough, because the tables force the
+# policies. A role that cannot gets an error from pg_dump, and this script stops with no file kept.
+# Only the `public` schema is saved: on Supabase the sign-in data in `auth` is Supabase's to back
+# up. The file holds people's data in the clear: write it somewhere private and encrypt it before
+# it leaves the machine.
 set -eu
 
-: "${KB_BACKUP_DATABASE_URL:?set KB_BACKUP_DATABASE_URL to the owner's database address}"
-folder="${1:-backups}"
+folder="${1:?usage: backup-db.sh <folder outside the repository>}"
+: "${PGDATABASE:?set PGDATABASE (and PGHOST, PGUSER, PGPASSWORD)}"
 umask 077
 mkdir -p "$folder"
-file="$folder/knowledge-bank-$(date -u +%Y%m%dT%H%M%SZ).dump"
 
-# Custom format: compressed, and pg_restore can restore parts of it or into another name.
-pg_dump --format=custom --no-owner --no-privileges --dbname="$KB_BACKUP_DATABASE_URL" --file="$file"
-# A backup that cannot be read back is not a backup: list its contents as a first check.
-pg_restore --list "$file" > /dev/null
-echo "$file"
+# Never write into a git work tree: a backup there could be committed and published by accident.
+if (cd "$folder" && git rev-parse --is-inside-work-tree > /dev/null 2>&1); then
+  echo "refusing: $folder is inside a git repository; choose a folder outside it" >&2
+  exit 2
+fi
+
+final="$folder/knowledge-bank-$(date -u +%Y%m%dT%H%M%SZ).dump"
+partial="$final.partial"
+trap 'rm -f "$partial"' EXIT
+
+pg_dump --format=custom --schema=public --no-owner --no-privileges --file="$partial"
+# A backup that cannot be read back is not a backup: read its table of contents, and require the
+# tables to be in it.
+pg_restore --list "$partial" | grep -q "TABLE DATA public profiles" || {
+  echo "the backup does not hold the profiles table: the role may not read every row" >&2
+  exit 3
+}
+mv "$partial" "$final"
+echo "$final"

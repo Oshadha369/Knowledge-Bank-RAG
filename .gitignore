@@ -41,9 +41,14 @@ __pycache__/
 
 # Local-only source material: specification Word files and the original prompt
 /files/
-/Prompt.txt
+Prompt.txt
 *.docx
 ~$*
 
 # Local tool state
 .claude/settings.local.json
+
+# Database backups (never in the repository)
+/backups/
+*.dump
+*.dump.partial

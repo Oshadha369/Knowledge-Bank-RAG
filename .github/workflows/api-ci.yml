@@ -5,10 +5,12 @@ name: api-ci
 # can affect the API start it.
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     branches: [main, develop]
     paths:
       - "apps/api/**"
       - "compose.yaml"
+      - "docker/**"
       - "contracts/**"
       - ".github/workflows/api-ci.yml"
   push:
@@ -16,6 +18,7 @@ on:
     paths:
       - "apps/api/**"
       - "compose.yaml"
+      - "docker/**"
       - "contracts/**"
       - ".github/workflows/api-ci.yml"
   workflow_dispatch:

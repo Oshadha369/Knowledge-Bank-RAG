@@ -5,6 +5,7 @@ name: web-ci
 # can affect the web app (or the contract it is built from) start it.
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     branches: [main, develop]
     paths:
       - "apps/web/**"
@@ -13,6 +14,8 @@ on:
       - "package.json"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
+      - ".npmrc"
+      - "redocly.yaml"
       - "turbo.json"
       - ".prettierrc*"
       - ".prettierignore"
@@ -26,6 +29,8 @@ on:
       - "package.json"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
+      - ".npmrc"
+      - "redocly.yaml"
       - "turbo.json"
       - ".prettierrc*"
       - ".prettierignore"
