@@ -104,8 +104,9 @@ def create_app(
     app = FastAPI(
         title="Knowledge Bank API",
         version="1.0.0",  # the contract version this code implements
-        docs_url="/docs",
-        openapi_url="/openapi.json",
+        docs_url="/docs" if settings.api_docs else None,
+        redoc_url="/redoc" if settings.api_docs else None,
+        openapi_url="/openapi.json" if settings.api_docs else None,
         lifespan=lifespan,
     )
     install_error_handlers(app)
