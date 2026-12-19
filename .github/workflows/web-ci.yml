@@ -1,0 +1,85 @@
+name: web-ci
+
+# Runs for pull requests, and for what lands on main or develop. A feature branch is not also run
+# on every push: its pull request already covers it, so nothing is built twice. Only changes that
+# can affect the web app (or the contract it is built from) start it.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    branches: [main, develop]
+    paths:
+      - "apps/web/**"
+      - "packages/**"
+      - "contracts/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - ".npmrc"
+      - "redocly.yaml"
+      - "turbo.json"
+      - ".prettierrc*"
+      - ".prettierignore"
+      - ".github/workflows/web-ci.yml"
+  push:
+    branches: [main, develop]
+    paths:
+      - "apps/web/**"
+      - "packages/**"
+      - "contracts/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - ".npmrc"
+      - "redocly.yaml"
+      - "turbo.json"
+      - ".prettierrc*"
+      - ".prettierignore"
+      - ".github/workflows/web-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to the same pull request replaces the run still going. Runs on main and develop are
+# never cancelled, so each merge keeps its own result.
+concurrency:
+  group: web-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    # A draft pull request is not checked until it is marked ready.
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    # The browser tests run in three engines.
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+      - run: pnpm lint:contract
+      - name: Generated API types are up to date
+        run: |
+          pnpm generate:api-types
+          git diff --exit-code -- packages/api-types
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+        timeout-minutes: 10
+      - run: pnpm build
+        timeout-minutes: 10
+      - run: pnpm --filter web exec playwright install --with-deps chromium firefox webkit
+        timeout-minutes: 10
+      - run: pnpm test:e2e
+        timeout-minutes: 25
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: apps/web/playwright-report
+          retention-days: 7

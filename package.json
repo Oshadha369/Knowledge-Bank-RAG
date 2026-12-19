@@ -1,0 +1,28 @@
+{
+  "name": "knowledge-bank",
+  "private": true,
+  "packageManager": "pnpm@12.26.0",
+  "engines": {
+    "node": ">=24",
+    "pnpm": ">=12"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "test:e2e": "turbo run test:e2e",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint:contract": "redocly lint contracts/openapi.yaml",
+    "generate:api-types": "pnpm --filter @knowledge-bank/api-types generate"
+  },
+  "devDependencies": {
+    "@redocly/cli": "^2.87.0",
+    "openapi-typescript": "^7.13.0",
+    "prettier": "^3.10.2",
+    "prettier-plugin-tailwindcss": "^0.8.1",
+    "turbo": "^2.11.14"
+  }
+}

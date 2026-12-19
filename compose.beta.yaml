@@ -1,0 +1,73 @@
+# The beta stack on one computer (BE-10, DESIGN.md D-65): the API, the worker and Valkey, talking to
+# your real Supabase, Cloudflare R2 and Gemini. The web app runs on Vercel and reaches the API
+# through a free tunnel (docs/beta-hosting.md). Nothing here costs money.
+#
+#   docker compose -f compose.beta.yaml up -d --build
+#   docker compose -f compose.beta.yaml logs -f
+#   docker compose -f compose.beta.yaml down
+#
+# Every KB_ setting comes from apps/api/.env (git-ignored, see apps/api/.env.example). Two are set
+# here because they differ inside Docker. The ports are bound to this computer only: the tunnel is
+# the one way in from outside.
+name: knowledge-bank-beta
+
+services:
+  cache:
+    image: valkey/valkey:8
+    # The queue of books waiting to be read must survive a restart, and must never be evicted.
+    command: ["valkey-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - beta-cache:/data
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  api:
+    build: apps/api
+    env_file: apps/api/.env
+    depends_on:
+      cache:
+        condition: service_healthy
+    environment:
+      KB_VALKEY_URL: valkey://cache:6379/0
+      KB_API_DOCS: "false"
+      # Behind the tunnel every request arrives from the tunnel program, so the real address is in
+      # the X-Forwarded-For header. Trusting it is safe only because the port below is reachable
+      # from this computer alone, so nobody else can send the header directly.
+      FORWARDED_ALLOW_IPS: "*"
+    ports:
+      - "127.0.0.1:8000:8000"
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+  worker:
+    # Opens untrusted files, so it is limited and has no ports (same limits as compose.yaml).
+    build:
+      context: apps/api
+      target: worker
+    env_file: apps/api/.env
+    depends_on:
+      cache:
+        condition: service_healthy
+    environment:
+      KB_VALKEY_URL: valkey://cache:6379/0
+    mem_limit: 2g
+    memswap_limit: 2g
+    cpus: 2
+    pids_limit: 512
+    read_only: true
+    tmpfs:
+      - /tmp:size=1g,mode=1777
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+volumes:
+  beta-cache:

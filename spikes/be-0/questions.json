@@ -1,0 +1,74 @@
+[
+  {
+    "q": "What is the minimum length of a password that the user chooses?",
+    "file": "nist-800-63b",
+    "pages": [24],
+    "needle": "at least 8 characters"
+  },
+  {
+    "q": "How many failed sign-in attempts in a row may one account have?",
+    "file": "nist-800-63b",
+    "pages": [36],
+    "needle": "no more than 100"
+  },
+  {
+    "q": "At assurance level 2, how long can a session last before the person has to prove who they are again?",
+    "file": "nist-800-63b",
+    "pages": [19],
+    "needle": "At AAL2, authentication"
+  },
+  {
+    "q": "Why is sending codes over the telephone network treated with caution?",
+    "file": "nist-800-63b",
+    "pages": [30, 41, 42],
+    "needle": "RESTRICTED as described"
+  },
+  {
+    "q": "How should a website keep stored passwords safe?",
+    "file": "nist-800-63b",
+    "pages": [26],
+    "needle": "salted and hashed"
+  },
+  {
+    "q": "I am single and under 65. How much must I earn before I have to file?",
+    "file": "irs-p501",
+    "pages": [2, 3],
+    "needle": "single under 65 $15,750"
+  },
+  {
+    "q": "My brother and I share the cost of supporting our mother. How big must my share be for me to claim her?",
+    "file": "irs-p501",
+    "pages": [21, 22],
+    "needle": "more than 10%"
+  },
+  {
+    "q": "What is the starting income for filing when married and filing jointly, both under 65?",
+    "file": "irs-p501",
+    "pages": [2, 3],
+    "needle": "(both spouses) $31,500"
+  },
+  {
+    "q": "What did the analysis find to be the controlling factors for choked-flow turbines?",
+    "file": "nasa-scan",
+    "pages": [5],
+    "needle": "controlling factors"
+  },
+  {
+    "q": "Are flow conditions in choked turbines very sensitive to manufacturing errors?",
+    "file": "nasa-scan",
+    "pages": [5],
+    "needle": "not unusually sensitive"
+  },
+  {
+    "q": "How do I make sourdough bread rise?",
+    "file": null,
+    "pages": [],
+    "needle": null
+  },
+  {
+    "q": "What is the capital city of Australia?",
+    "file": null,
+    "pages": [],
+    "needle": null
+  }
+]
