@@ -100,6 +100,11 @@ class Settings(BaseSettings):
     # The interactive API pages (/docs, /redoc, /openapi.json). Switch them off in production.
     api_docs: bool = True
     log_level: Literal["debug", "info", "warning", "error"] = "info"
+    # Error tracking (Sentry). Empty means off: nothing is sent anywhere. The address is a secret
+    # of the project (anyone who has it can send events), so it is kept out of logs.
+    sentry_dsn: SecretStr | None = None
+    sentry_environment: str = "development"
+    sentry_release: str | None = None
 
     @field_validator("database_url", "migration_database_url")
     @classmethod

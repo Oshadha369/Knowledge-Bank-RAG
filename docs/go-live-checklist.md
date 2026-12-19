@@ -6,7 +6,7 @@ only after checking it on the real thing. BE-10 prepared this list; none of it i
 
 ## Decisions the owner must make (DESIGN.md section 14)
 
-- [ ] **P-17 Hosting** for the web app, the API, the worker and Valkey (see the proposal).
+- [x] **P-17 Hosting** decided, free plans only: Vercel Hobby (web), the API, worker and queue store on your own computer in Docker behind a free tunnel (D-65, `docs/beta-hosting.md`). Still to do: choose a stable tunnel address, create the Vercel project (`docs/accounts-setup.md`).
 - [ ] **P-10 / P-13 / Q-04** Gemini: paid key only for real people's files; who the app is for
       (the free tier may let Google read content; apps for under-18s and unpaid use in Europe are
       barred).
@@ -27,7 +27,7 @@ only after checking it on the real thing. BE-10 prepared this list; none of it i
 - [ ] Cloudflare R2 bucket (private), access keys with access to that bucket only, CORS rule that
       allows `PUT` from the web app's address only, lifecycle rule expiring `staging/` after a
       day, versioning or replication for backups.
-- [ ] Gemini key (paid) in the secret store; the real clients run once and adjusted (DESIGN.md
+- [ ] Gemini key in `apps/api/.env` (a free key means test files only); the real clients run once and adjusted (DESIGN.md
       D-57 and D-58 say they have never been run against Google).
 - [ ] Valkey (managed or a container) reachable from the API and the worker.
 - [ ] Domain and HTTPS for the web app and the API; `KB_CORS_ORIGINS` lists the web address only.

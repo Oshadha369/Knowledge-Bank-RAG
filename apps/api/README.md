@@ -79,6 +79,9 @@ and names it. See [.env.example](.env.example).
 | `KB_DAILY_QUESTION_LIMIT` | Questions one person may ask a day, UTC (default 100). Writing an answer again counts |
 | `KB_SUPABASE_SERVICE_ROLE_KEY` | Optional secret. With it, deleting an account also removes the person's Supabase login; without it the login stays. Never commit it |
 | `KB_API_DOCS` | `true` (default) serves the interactive pages at `/docs` and `/openapi.json`; set `false` in production |
+| `KB_SENTRY_DSN` | Sentry project address. Empty (default): error tracking is off and nothing is sent. Secret |
+| `KB_SENTRY_ENVIRONMENT` | Name shown in Sentry, like `staging` or `production`. Default `development` |
+| `KB_SENTRY_RELEASE` | Optional version label, like a commit id |
 | `KB_LOG_LEVEL` | `debug`, `info`, `warning` or `error` |
 
 ## Sign-in and who is calling

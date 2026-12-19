@@ -27,6 +27,7 @@ from kb_api.ingestion.queueing import Ingestor, RqIngestor, queue_connection
 from kb_api.ingestion.runtime import Runtime
 from kb_api.logging_setup import configure_logging
 from kb_api.middleware import RequestIdMiddleware
+from kb_api.observability import configure_error_tracking
 from kb_api.rag.factory import make_rag_service
 from kb_api.rag.service import RagService
 from kb_api.request_context import HEADER
@@ -66,6 +67,7 @@ def create_app(
     store, the converter, the hand-over to the worker and the answering pipeline (tests only)."""
     settings = settings or get_settings()
     configure_logging(settings.log_level)
+    configure_error_tracking(settings)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
