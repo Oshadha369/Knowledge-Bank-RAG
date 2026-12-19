@@ -317,6 +317,8 @@ def test_a_token_cannot_bring_a_deleted_account_back(
         assert response.status_code == 401
         assert response.json()["error"]["code"] == "account_deleted"
     assert owner_query(database, "SELECT 1 FROM profiles WHERE id = $1", ann.id) == []
+    # Refused requests write nothing: the memory of the deletion is still there.
+    assert owner_query(database, "SELECT 1 FROM deleted_accounts WHERE user_id = $1", ann.id) != []
     assert delete_me(ann).status_code == 204  # trying again is harmless
 
 
@@ -332,6 +334,8 @@ def test_after_an_hour_the_same_person_may_start_again(
     )
     assert ann.get("/me").status_code == 200  # a new, empty account (no admin key was set)
     assert ann.get("/shelves").json()["items"] == []
+    # Starting again also forgets the old deletion.
+    assert owner_query(database, "SELECT 1 FROM deleted_accounts WHERE user_id = $1", ann.id) == []
 
 
 def test_somebody_elses_deletion_does_not_stop_me(

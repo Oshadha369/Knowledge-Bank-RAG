@@ -21,23 +21,30 @@ async def ensure_profile(session: AsyncSession, who: Principal) -> None:
     Runs inside the person's own transaction, so the policy lets it write only their own row.
     Refused (401) for an hour after the person deleted their account: the token they signed in
     with may still be valid, and it must not bring the account back.
+
+    One statement, one round trip: look for a recent deletion; if there is none, forget an old
+    one and make the profile if it is missing. When there is a recent deletion nothing is written.
     """
-    recent = await session.execute(
+    refused = await session.execute(
         text(
-            "SELECT 1 FROM deleted_accounts WHERE user_id = :id "
-            "AND deleted_at > now() - make_interval(mins => :minutes)"
+            """
+            WITH recent AS (
+              SELECT 1 FROM deleted_accounts
+              WHERE user_id = :id AND deleted_at > now() - make_interval(mins => :minutes)
+            ), cleared AS (
+              DELETE FROM deleted_accounts
+              WHERE user_id = :id AND NOT EXISTS (SELECT 1 FROM recent)
+                AND deleted_at <= now() - make_interval(mins => :minutes)
+            ), made AS (
+              INSERT INTO profiles (id, display_name)
+              SELECT CAST(:id AS uuid), CAST(:name AS text)
+              WHERE NOT EXISTS (SELECT 1 FROM recent)
+              ON CONFLICT (id) DO NOTHING
+            )
+            SELECT EXISTS (SELECT 1 FROM recent)
+            """
         ),
-        {"id": who.user_id, "minutes": DELETED_FOR_MINUTES},
+        {"id": who.user_id, "minutes": DELETED_FOR_MINUTES, "name": who.display_name},
     )
-    if recent.first() is not None:
+    if refused.scalar_one():
         raise ACCOUNT_DELETED
-    await session.execute(
-        text("DELETE FROM deleted_accounts WHERE user_id = :id"), {"id": who.user_id}
-    )
-    await session.execute(
-        text(
-            "INSERT INTO profiles (id, display_name) VALUES (:id, :name) "
-            "ON CONFLICT (id) DO NOTHING"
-        ),
-        {"id": who.user_id, "name": who.display_name},
-    )

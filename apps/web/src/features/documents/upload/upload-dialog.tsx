@@ -208,7 +208,7 @@ export function AddBooksButton({
           <FilePlus2 aria-hidden="true" /> Add books
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
+      <DialogContent className="max-w-xl">
         <DialogHeader>
           <DialogTitle>Add books to {shelfName}</DialogTitle>
           <DialogDescription>

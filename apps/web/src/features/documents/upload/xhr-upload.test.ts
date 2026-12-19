@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { UploadInterruptedError, putFile } from "./xhr-upload";
+import { putFile } from "./xhr-upload";
 
 class FakeRequest {
   static last: FakeRequest;
@@ -76,11 +76,17 @@ describe("putFile", () => {
     const refused = start();
     refused.request.status = 403;
     refused.request.onload?.();
-    await expect(refused.promise).rejects.toBeInstanceOf(UploadInterruptedError);
+    await expect(refused.promise).rejects.toMatchObject({
+      name: "UploadInterruptedError",
+      reason: "refused",
+    });
 
     const dropped = start();
     dropped.request.onerror?.();
-    await expect(dropped.promise).rejects.toBeInstanceOf(UploadInterruptedError);
+    await expect(dropped.promise).rejects.toMatchObject({
+      name: "UploadInterruptedError",
+      reason: "network",
+    });
   });
 
   it("stops when cancelled", async () => {

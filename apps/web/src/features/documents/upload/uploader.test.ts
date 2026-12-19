@@ -7,7 +7,14 @@ import { controls } from "@/mocks/controls";
 import { SEED } from "@/mocks/db/seed";
 import { server } from "@/mocks/server";
 import { setupMockApi } from "@/mocks/test-utils";
-import { addFiles, cancelUpload, resetUploads, retryUpload } from "./uploader";
+import {
+  addFiles,
+  cancelUpload,
+  friendlyUploadMessage,
+  resetUploads,
+  retryUpload,
+} from "./uploader";
+import { UploadInterruptedError } from "./xhr-upload";
 import { useUploads } from "./upload-store";
 
 setupMockApi();
@@ -21,6 +28,18 @@ const byName = (name: string) => items().find((item) => item.fileName === name);
 
 beforeEach(() => resetUploads());
 afterEach(() => resetUploads());
+
+describe("upload failure wording", () => {
+  it("tells a refused upload from a dropped connection and from being offline", () => {
+    expect(friendlyUploadMessage(new UploadInterruptedError("refused"))).toMatch(
+      /did not accept this book/,
+    );
+    expect(friendlyUploadMessage(new UploadInterruptedError("network"))).toMatch(/interrupted/);
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    expect(friendlyUploadMessage(new UploadInterruptedError("network"))).toMatch(/offline/);
+    vi.restoreAllMocks();
+  });
+});
 
 describe("adding files", () => {
   it("uploads a PDF and the library then has the book, being read", async () => {

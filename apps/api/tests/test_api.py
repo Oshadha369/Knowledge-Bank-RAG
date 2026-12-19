@@ -1,5 +1,6 @@
 import json
 import logging
+import time
 
 import pytest
 from fastapi import APIRouter
@@ -141,5 +142,10 @@ def test_the_database_pool_is_ready_at_startup_and_closed_at_shutdown(settings: 
     with TestClient(app):
         assert app.state.database is not None
         engine = app.state.database.kw["bind"]
+        # At start the server tries to open one connection ahead of the first request. Nothing
+        # answers here, so that try ends on its own and must leave nothing checked out.
+        deadline = time.monotonic() + 10
+        while engine.sync_engine.pool.checkedout() and time.monotonic() < deadline:
+            time.sleep(0.05)
         assert engine.sync_engine.pool.checkedout() == 0
     assert engine.sync_engine.pool.checkedout() == 0

@@ -1,8 +1,14 @@
-/** Sending the file failed on the way (network, or storage said no). */
+/**
+ * Sending the file failed on the way. `reason` tells the two cases apart so people get the right
+ * advice: "network" (the request never completed) or "refused" (storage answered with an error).
+ */
 export class UploadInterruptedError extends Error {
-  constructor() {
+  readonly reason: "network" | "refused";
+
+  constructor(reason: "network" | "refused" = "network") {
     super("The upload was interrupted.");
     this.name = "UploadInterruptedError";
+    this.reason = reason;
   }
 }
 
@@ -29,9 +35,9 @@ export function putFile(options: {
     };
     request.onload = () => {
       if (request.status >= 200 && request.status < 300) resolve();
-      else reject(new UploadInterruptedError());
+      else reject(new UploadInterruptedError("refused"));
     };
-    request.onerror = () => reject(new UploadInterruptedError());
+    request.onerror = () => reject(new UploadInterruptedError("network"));
     request.onabort = () => reject(new DOMException("Upload cancelled", "AbortError"));
     if (options.signal.aborted) {
       reject(new DOMException("Upload cancelled", "AbortError"));

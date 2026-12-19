@@ -31,6 +31,30 @@ test.describe("with the sample library", () => {
     expect(await sidewaysScroll(dialog)).toBeLessThanOrEqual(0);
   });
 
+  test("a tall dialog keeps its margin, its buttons in reach, and scrolls inside its edges", async ({
+    page,
+  }) => {
+    await page.setViewportSize(ZOOMED);
+    await page.goto("/library");
+    await page.getByRole("button", { name: "New shelf" }).last().click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByRole("textbox", { name: "Shelf name" })).toBeFocused();
+
+    const frame = await box(dialog);
+    expect(frame.x).toBeGreaterThanOrEqual(16 - 1);
+    expect(frame.x + frame.width).toBeLessThanOrEqual(ZOOMED.width - 16 + 1);
+    expect(frame.y + frame.height).toBeLessThanOrEqual(ZOOMED.height);
+
+    // The rounded box clips; only the area inside it scrolls, so the scrollbar cannot stick out.
+    expect(
+      await dialog.evaluate((node) => node.scrollHeight - node.clientHeight),
+    ).toBeLessThanOrEqual(1);
+    // The action is visible without scrolling, however much is above it.
+    const create = await box(dialog.getByRole("button", { name: "Create shelf" }));
+    expect(create.y + create.height).toBeLessThanOrEqual(frame.y + frame.height);
+    await expect(dialog.getByRole("button", { name: "Close" })).toBeInViewport();
+  });
+
   test("the menu does not pile its links up when the screen is short", async ({ page }) => {
     await page.setViewportSize(ZOOMED);
     await page.goto("/library");
