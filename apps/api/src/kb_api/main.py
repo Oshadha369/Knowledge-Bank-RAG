@@ -1,10 +1,15 @@
 """The application. Run it with: uvicorn --factory kb_api.main:create_app"""
 
+import asyncio
+import contextlib
+import logging
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncEngine
 from valkey.asyncio import Valkey
 
 from kb_api.account.supabase_admin import AuthAdmin, NoAdmin, SupabaseAdmin
@@ -29,6 +34,22 @@ from kb_api.routers import account, annotations, chat, documents, health, shelve
 from kb_api.storage import ObjectStore, S3Store
 
 API_PREFIX = "/api/v1"
+
+log = logging.getLogger("kb_api")
+
+
+async def open_first_connection(engine: AsyncEngine) -> None:
+    """Opens one database connection ahead of the first request.
+
+    Opening one (network, TLS, sign-in) takes over a second on a hosted database, and the first
+    person to ask would wait for it. Never fails the server: with no database yet, the first
+    request simply opens it later, as before.
+    """
+    try:
+        async with engine.connect() as connection:
+            await connection.execute(text("SELECT 1"))
+    except Exception:
+        log.info("the database was not ready at start; the first request will open a connection")
 
 
 def create_app(
@@ -94,9 +115,13 @@ def create_app(
             limiter=RateLimiter(counters),
             per_minute=settings.rate_limit_per_minute,
         )
+        warm_up = asyncio.create_task(open_first_connection(engine))
         try:
             yield
         finally:
+            warm_up.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await warm_up
             queue.close()
             await counters.aclose()
             await engine.dispose()

@@ -24,6 +24,12 @@ function say(id: string, patch: Partial<UploadItem>): void {
 /** Upload failures get their own wording: "quota" here always means storage. */
 export function friendlyUploadMessage(error: unknown): string {
   if (error instanceof UploadInterruptedError) {
+    if (error.reason === "refused") {
+      return "The storage service did not accept this book. Please try again in a moment.";
+    }
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      return "You seem to be offline. Reconnect, then try again.";
+    }
     return "The upload was interrupted. Check your connection and try again.";
   }
   if (error instanceof ApiError && error.code === "quota_exceeded") {
