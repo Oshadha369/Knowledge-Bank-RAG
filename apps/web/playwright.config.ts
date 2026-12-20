@@ -8,6 +8,9 @@ const SLOWER = { timeout: 90_000, expect: { timeout: 20_000 } };
 export default defineConfig({
   testDir: "./e2e",
   forbidOnly: !!process.env.CI,
+  // Three browsers drawing PDF pages at once starve each other when anything else runs on the
+  // machine (the Docker stack, a worker): timeouts at random. Two at a time is steady.
+  workers: 2,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
   use: { baseURL: `http://localhost:${port}`, trace: "on-first-retry" },

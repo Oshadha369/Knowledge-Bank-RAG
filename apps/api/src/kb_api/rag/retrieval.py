@@ -18,7 +18,9 @@ from kb_api.rag.words import STOP, WORDS
 
 MAX_QUERY_WORDS = 20
 MEANING_WEIGHT = 1.0  # meaning search is the main signal
-WORD_WEIGHT = 0.5  # word search a second one: it missed most natural questions in BE-0
+# Word search is a weak second signal: it missed most natural questions in BE-0, and on real books
+# (DESIGN.md D-68) the right page ranked best when its weight was 0.0 to 0.2, worse at 0.5.
+WORD_WEIGHT = 0.2
 RRF_K = 60
 
 _COLUMNS = (

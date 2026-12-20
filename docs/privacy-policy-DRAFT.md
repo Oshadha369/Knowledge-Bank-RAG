@@ -33,9 +33,9 @@ answers. We do not sell it or use it for advertising. These companies process it
 | [Google (Gemini)] | Turning text into search data and writing answers | The text of passages from your books and your questions |
 | [Hosting provider, TBD] | Running the service | Technical data in transit |
 
-**About Google.** [Complete after P-13/Q-04 is decided. State plainly whether Google may use
-the text we send to improve its products (the free tier of the Gemini API may), or that we use
-a paid service under which it may not. Do not publish this policy until this sentence is true.]
+**About Google.** The service uses the free tier of the Gemini API, so Google may use the text we send to
+improve its products. [Owner: confirm this sentence is true, and decide again before inviting
+anyone else; D-69.]
 
 Data may be processed outside your country: [name the regions the providers use].
 

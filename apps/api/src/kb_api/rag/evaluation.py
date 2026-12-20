@@ -24,6 +24,12 @@ class Question:
     book: str | None  # the book that holds the answer; None for a question the books cannot answer
     page: int | None = None
     history: tuple[str, ...] = ()
+    pages: tuple[int, ...] = ()  # when several pages hold the answer, any of them is right
+
+    def accepts(self, page: int) -> bool:
+        if self.pages:
+            return page in self.pages
+        return self.page is None or page == self.page
 
 
 @dataclass
@@ -83,8 +89,7 @@ async def evaluate(
         _, passages = await service.find_passages(db, question.text, history=history)
         wanted = books.get(question.book) if question.book else None
         outcome.found_right_page = any(
-            p.document_id == wanted and (question.page is None or p.page == question.page)
-            for p in passages
+            p.document_id == wanted and question.accepts(p.page) for p in passages
         )
         finished = None
         async for event in service.answer(db, question.text, history=history):
@@ -94,8 +99,7 @@ async def evaluate(
             raise RuntimeError("the answer never finished")
         outcome.refused = finished.not_found
         outcome.cited_right_page = any(
-            c.document_id == wanted and (question.page is None or c.page == question.page)
-            for c in finished.citations
+            c.document_id == wanted and question.accepts(c.page) for c in finished.citations
         )
         outcome.cited_other_books = any(c.document_id != wanted for c in finished.citations)
         report.outcomes.append(outcome)
