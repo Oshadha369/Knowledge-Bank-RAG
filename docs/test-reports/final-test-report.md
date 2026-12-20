@@ -39,8 +39,8 @@ suite, a load test, a penetration test, a screen reader, real Safari and Edge, r
 | ESLint (`pnpm lint`) | Clean |
 | TypeScript (`pnpm typecheck`, strict) | Clean |
 | Prettier (`pnpm format:check`) | Clean at the end of each phase (re-run at the end of Phase D; see section 11) |
-| Unit and component tests (Vitest, `pnpm test`) | **412 passed** |
-| End-to-end + accessibility (Playwright + axe, `NEXT_PUBLIC_API_MODE=mock pnpm test:e2e`) | **342 / 342 passed** across 3 browser projects (about 15.5 minutes) |
+| Unit and component tests (Vitest, `pnpm test`) | **455 passed** (after the AI usage phase; 412 before) |
+| End-to-end + accessibility (Playwright + axe, `NEXT_PUBLIC_API_MODE=mock pnpm test:e2e`) | **342 / 342 passed** across 3 browser projects (about 15.5 minutes) before the AI usage phase. After it: 374 passed, 4 failed (all webkit, under heavy machine load, 32 minutes); the four tests passed on a repeat run on their own (17 / 17), and the 36 AI usage tests passed on all three browsers. No full clean run was repeated after that. |
 | Production build (`pnpm build`) | Passes |
 | Security-header tests (`headers.test.ts`, `e2e/security.spec.ts`) | 12 unit tests and the e2e spec pass |
 
@@ -55,7 +55,7 @@ Run in `apps/api` with the local database and Valkey running.
 | --- | --- |
 | `ruff format --check`, `ruff check` | Clean |
 | `mypy` (strict) | Clean |
-| `pytest -q -W error` | **699 passed, 12 skipped, 6 deselected** |
+| `pytest -q -W error` | **741 passed, 12 skipped, 6 deselected** (699 before the AI usage phase) |
 
 - The 12 skipped are tests that need the real LibreOffice (Linux only, run by
   `docker compose run --rm worker-test`) or similar optional setups; they are skipped by design.

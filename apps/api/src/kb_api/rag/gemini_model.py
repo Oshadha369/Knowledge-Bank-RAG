@@ -20,7 +20,8 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from kb_api.embeddings.errors import ProviderBusy, ProviderRejected
-from kb_api.embeddings.gemini import BUSY_CODES, OPENER, wait_hint
+from kb_api.embeddings.gemini import OPENER, busy_or_rejected
+from kb_api.modelusage.recorder import UsageRecorder
 
 BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
 MAX_LINE_BYTES = 1_000_000
@@ -39,6 +40,7 @@ class GeminiAnswerModel:
         timeout: float = 60,
         total_seconds: float = 180,
         base_url: str = BASE_URL,
+        usage: UsageRecorder | None = None,
     ) -> None:
         parts = urlsplit(base_url)
         local = parts.scheme == "http" and parts.hostname == "127.0.0.1" and parts.username is None
@@ -52,6 +54,7 @@ class GeminiAnswerModel:
         self._url = f"{base_url}/models/{model}:streamGenerateContent?alt=sse"
         self._timeout = timeout
         self._total = total_seconds
+        self._usage = usage
 
     async def complete(self, system: str, prompt: str) -> str:
         return "".join([piece async for piece in self.stream(system, prompt)])
@@ -92,14 +95,14 @@ class GeminiAnswerModel:
             headers={"Content-Type": "application/json", "x-goog-api-key": self._key},
         )
         try:
-            return OPENER.open(request, timeout=self._timeout)
+            response = OPENER.open(request, timeout=self._timeout)
         except urllib.error.HTTPError as problem:
-            problem.close()
-            if problem.code in BUSY_CODES:
-                raise ProviderBusy(f"model answered {problem.code}", wait_hint(problem)) from None
-            raise ProviderRejected(f"model answered {problem.code}") from None
+            raise busy_or_rejected(problem, self.name, self._usage) from None
         except (urllib.error.URLError, TimeoutError, ConnectionError, OSError):
             raise ProviderBusy("could not reach the model") from None
+        if self._usage is not None:
+            self._usage.succeeded(self.name)
+        return response
 
     @staticmethod
     def _read_line(response: Any) -> str | None:

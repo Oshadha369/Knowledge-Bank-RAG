@@ -9,7 +9,9 @@ from typing import Any
 import pytest
 
 from kb_api.embeddings import DIMENSIONS, ProviderBusy, ProviderRejected
+from kb_api.embeddings.errors import LimitInfo
 from kb_api.embeddings.gemini import GeminiEmbedder
+from tests.embeddings.test_quota import REAL_DAILY
 
 pytestmark = pytest.mark.anyio
 
@@ -184,3 +186,51 @@ async def test_when_one_request_fails_the_ones_waiting_are_not_sent(server: Serv
     with pytest.raises(ProviderBusy):
         await embedder(server, concurrency=1).embed(["a", "b", "c", "d", "e"])
     assert len(server.requests) <= 2  # not five: a limit must not make us send more
+
+
+class Recorded:
+    """Stands in for the usage recorder and remembers what it was told."""
+
+    def __init__(self) -> None:
+        self.accepted: list[str] = []
+        self.limits: list[tuple[str, LimitInfo]] = []
+
+    def succeeded(self, model: str) -> None:
+        self.accepted.append(model)
+
+    def limited(self, model: str, info: LimitInfo) -> None:
+        self.limits.append((model, info))
+
+
+async def test_a_used_up_day_is_recognised_recorded_and_not_counted(server: Server) -> None:
+    usage = Recorded()
+    server.reply = (429, REAL_DAILY, {})
+    with pytest.raises(ProviderBusy) as problem:
+        await embedder(server, usage=usage).embed(["a"])
+    assert problem.value.daily_limit is True
+    assert problem.value.limit == LimitInfo("day", 1000, 19096.0)
+    assert usage.limits == [("gemini-embedding-2", LimitInfo("day", 1000, 19096.0))]
+    assert usage.accepted == []  # a refused request did not use any of the allowance
+
+
+async def test_a_short_limit_is_busy_but_not_a_daily_one(server: Server) -> None:
+    server.reply = (429, REAL_DAILY.replace(b"PerDay", b"PerMinute"), {})
+    with pytest.raises(ProviderBusy) as problem:
+        await embedder(server).embed(["a"])
+    assert problem.value.daily_limit is False
+
+
+async def test_the_wait_used_for_backing_off_is_capped_but_the_report_keeps_the_truth(
+    server: Server,
+) -> None:
+    server.reply = (429, REAL_DAILY.replace(b"PerDay", b"PerMinute"), {})
+    with pytest.raises(ProviderBusy) as problem:
+        await embedder(server).embed(["a"])
+    assert problem.value.retry_after == 120  # what we will wait between tries
+    assert problem.value.limit is not None and problem.value.limit.retry_after == 19096.0
+
+
+async def test_each_accepted_request_is_counted_once(server: Server) -> None:
+    usage = Recorded()
+    await embedder(server, usage=usage).embed(["a", "b", "c"])
+    assert usage.accepted == ["gemini-embedding-2"] * 3

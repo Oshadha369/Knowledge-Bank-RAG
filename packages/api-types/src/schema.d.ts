@@ -40,6 +40,42 @@ export interface paths {
         patch: operations["updateMe"];
         trace?: never;
     };
+    "/model-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How much of the AI models' allowance the app has used
+         * @description For each AI model the app uses: its name, whether it is working, and what is **really
+         *     known** about its allowance. The provider gives no "remaining quota" figure for an API
+         *     key, so nothing here is estimated:
+         *
+         *     - `requests_today` counts the requests this app made that the provider accepted, for the
+         *       current provider day (Pacific time). Requests made elsewhere with the same key are not
+         *       counted.
+         *     - `daily_limit` is the size of the daily allowance **as the provider last reported it**
+         *       when it refused a request. It is null until then.
+         *     - `remaining` and `remaining_percent` exist only when `daily_limit` is known. They are
+         *       `daily_limit` minus the count (`percent_basis` says so). When the provider said the
+         *       allowance is used up they are zero.
+         *     - `resets_at` is the provider's own reported time while a limit is active
+         *       (`reset_source: reported_by_provider`); otherwise the provider's documented schedule
+         *       (`documented_schedule`, in `reset_zone`).
+         *
+         *     Any signed-in person may call it; it holds nothing about any person.
+         */
+        get: operations["getModelStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/export": {
         parameters: {
             query?: never;
@@ -549,6 +585,43 @@ export interface components {
             /** Format: date-time */
             created_at: string;
         };
+        ModelStatusReport: {
+            /** Format: date-time */
+            generated_at: string;
+            models: components["schemas"]["ModelStatus"][];
+        };
+        ModelStatus: {
+            model: string;
+            /** @enum {string} */
+            purpose: "embeddings" | "answers";
+            /**
+             * @description `fake` is a built-in practice model with no usage to show.
+             * @enum {string}
+             */
+            provider: "gemini" | "fake";
+            /**
+             * @description `busy`: the provider asked us to slow down for a short while. `daily_limit_reached`:
+             *     the day's allowance is used up. `unknown`: nothing recorded yet, or not readable.
+             * @enum {string}
+             */
+            status: "available" | "busy" | "daily_limit_reached" | "unknown";
+            requests_today: number | null;
+            daily_limit: number | null;
+            remaining: number | null;
+            remaining_percent: number | null;
+            /** @enum {string|null} */
+            percent_basis: "counted_by_app" | null;
+            /** Format: date-time */
+            resets_at: string | null;
+            /** @enum {string|null} */
+            reset_source: "reported_by_provider" | "documented_schedule" | null;
+            /** @description The provider's time zone for a documented schedule, like America/Los_Angeles. */
+            reset_zone: string | null;
+            /** Format: date-time */
+            last_success_at: string | null;
+            /** @description Plain-language text safe to show. */
+            message: string;
+        };
         ProfileUpdate: {
             display_name: string;
         };
@@ -864,6 +937,10 @@ export interface components {
             incomplete: boolean;
         };
         ErrorEvent: {
+            /**
+             * @description `provider_unavailable` (the model could not be used) or `ai_limit_reached` (the day's
+             *     AI allowance is used up; see `getModelStatus` for when it resets).
+             */
             code: string;
             message: string;
         };
@@ -1047,6 +1124,27 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             422: components["responses"]["ValidationError"];
+        };
+    };
+    getModelStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One entry per model. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelStatusReport"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
         };
     };
     exportMyData: {

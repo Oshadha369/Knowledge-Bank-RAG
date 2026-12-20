@@ -10,8 +10,8 @@ books**, telling you which page each answer came from.
 **Contents:** [1. Getting started](#1-getting-started) · [2. Shelves](#2-shelves) ·
 [3. Adding books](#3-adding-books) · [4. Reading](#4-reading-a-book) · [5. Marking up](#5-highlights-bookmarks-and-notes) ·
 [6. Finding books](#6-finding-books) · [7. Asking questions](#7-asking-your-books-questions) ·
-[8. Your account](#8-your-account) · [9. Step by step](#9-common-jobs-step-by-step) ·
-[10. Problems](#10-when-something-goes-wrong)
+[8. AI usage](#8-ai-usage) · [9. Your account](#9-your-account) ·
+[10. Step by step](#10-common-jobs-step-by-step) · [11. Problems](#11-when-something-goes-wrong)
 
 ---
 
@@ -171,6 +171,13 @@ the context of the conversation.
 You can ask **100 questions a day**. The count starts again each day (the **Your account** page shows
 today's number). When you reach it you see a message and can ask again the next day.
 
+### When the assistant says the AI allowance is used up
+
+The assistant uses Google's AI service, which has a daily allowance. When it is used up you see
+"The AI allowance for today is used up". Books you add will wait, and questions cannot be answered,
+until it resets. Your books, notes and highlights are safe. Choose **AI usage** in the left list
+to see when it comes back.
+
 ### Who sees what you ask
 
 To write an answer, your question and the few passages of your books it needs are sent to Google's
@@ -178,7 +185,31 @@ Gemini service. Nobody else sees your books or questions. See the privacy notice
 
 ---
 
-## 8. Your account
+## 8. AI usage
+
+![The AI usage page, with a ring showing how much of the daily allowance is left](images/13-ai-usage.png)
+
+Choose **AI usage** in the left list (or **See AI usage** on the account page) to see how the AI is
+doing. For each of the two AI jobs (reading and searching your books, and writing answers) it shows:
+
+- **The model's name** and a status in words: *Healthy*, *Moderate* or *Low availability*, *Briefly
+  busy*, *Daily limit reached*, or *No information yet*. The ring also changes colour (green above
+  65% left, orange from 45% to 65%, red below 45%), but the number and the words are always shown too.
+- **How much is left**, as a percentage, **only when it can be known.** Google does not tell apps how
+  much is left. The percentage is Knowledge Bank's own count of today's requests measured against the
+  daily size Google reports the first time the limit is reached. Until then the page says it is
+  **not measured**: it never guesses.
+- **When it resets**, with a countdown, in your own time zone. If Google has said when, that time is
+  shown. Otherwise it is Google's published schedule (midnight Pacific time).
+- **Your questions today:** your own daily count, which is exact.
+
+![A used-up allowance: 0% left, with the reset time and a countdown](images/14-ai-limit-reached.png)
+
+**Go back** returns you to the screen you came from.
+
+---
+
+## 9. Your account
 
 ![The account page: your name, what you have used, your data](images/10-account.png)
 
@@ -193,7 +224,7 @@ Gemini service. Nobody else sees your books or questions. See the privacy notice
 
 ---
 
-## 9. Common jobs, step by step
+## 10. Common jobs, step by step
 
 **Add your first book and ask about it**
 
@@ -224,7 +255,7 @@ On the book's card: **Options**, **Move this book**, choose the shelf.
 
 ---
 
-## 10. When something goes wrong
+## 11. When something goes wrong
 
 | What you see | What to do |
 | --- | --- |
@@ -235,6 +266,7 @@ On the book's card: **Options**, **Move this book**, choose the shelf.
 | The assistant says **"I could not find that in your books."** | The books may not contain it, or the book is still being read. Try different words, or pick the book with **@** |
 | The assistant says it is busy | Wait a moment and choose **Write again** |
 | "You are going a little fast. Please wait a moment" | Wait a few seconds |
+| "The AI allowance for today is used up" | Open **AI usage** to see when it resets. Books and questions work again after that |
 | You have reached today's questions | Come back tomorrow, or read the cited pages yourself |
 | You cannot upload: "That file type isn't supported" or "too large" | Use PDF, Word, Excel, PowerPoint, TXT or Markdown, up to 50 MB |
 | "We can't reach the server" | Check your internet connection and try again |

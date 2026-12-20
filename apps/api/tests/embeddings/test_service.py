@@ -114,3 +114,14 @@ async def test_a_call_that_runs_past_the_deadline_is_cut_off() -> None:
 
     with pytest.raises(ProviderBusy, match="out of time"):
         await embed_texts(Slow(), ["a"], retries=3, deadline=time.monotonic() + 0.2)
+
+
+async def test_a_used_up_day_is_not_waited_out_or_tried_again() -> None:
+    from kb_api.embeddings.errors import LimitInfo
+
+    clock = Clock()
+    done = ProviderBusy("x", 120, LimitInfo("day", 1000, 19096.0))
+    provider = Script(done, [GOOD])
+    with pytest.raises(ProviderBusy):
+        await embed_texts(provider, ["a"], retries=4, sleep=clock.sleep)
+    assert provider.calls == 1 and clock.waits == []

@@ -123,13 +123,14 @@ Accessibility is tested with axe on every screen (WCAG 2.1 AA).
 | --- | --- |
 | `main.py` | `create_app()`: settings, database engine, queue, key set, rate limiter, routers, CORS, request-id middleware, error tracking |
 | `config.py` | All `KB_` settings with validation (the server refuses to start on a bad value or a `*` CORS origin) |
-| `routers/` | Thin HTTP layer: `health`, `shelves`, `documents`, `chat`, `annotations`, `account` |
+| `routers/` | Thin HTTP layer: `health`, `shelves`, `documents`, `chat`, `annotations`, `account`, `model_status` |
 | `auth/` | `tokens.py` (JWT checks), `keys.py` (JWKS fetch and cache), `ratelimit.py` (per-person and per-address counters), `dependencies.py` |
 | `library/` | Shelves and documents: rules, upload tickets, quotas, cleanup, file-type checks |
 | `annotations/`, `account/` | Highlights, bookmarks, notes, reading state; profile, export, deletion (with the optional Supabase admin call) |
 | `chat/` | `asking.py` (the three short transactions), `generation.py` (running answers, stop), `chats.py` |
 | `rag/` | Retrieval, prompt, citations, answer model, service, evaluation ([RAG pipeline](../rag-pipeline/rag-pipeline.md)) |
-| `embeddings/` | Embedding providers (Gemini, fake) |
+| `embeddings/` | Embedding providers (Gemini, fake); `quota.py` reads Google's 429 body (window, size, wait) |
+| `modelusage/` | The AI usage page's data: `recorder.py` (counts accepted requests and remembers reported limits in Valkey, best effort), `status.py` (pure rules for the answer), `clock.py` (midnight Pacific) |
 | `ingestion/` | The worker and the reading pipeline: queue, convert, pdf, office checks, chunking, embedding, re-embed command |
 | `db/` | `models.py`, `engine.py` (session per request with `app.user_id`), `profiles.py` |
 | `storage/` | `S3Store`: signed links, copy, delete, capped downloads |

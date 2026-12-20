@@ -146,6 +146,7 @@ describe("while an answer is written", () => {
 
   it.each([
     ["fails", "[[error]]", "taking a break"],
+    ["meets the daily AI limit", "[[limit]]", "allowance for today is used up"],
     ["loses the connection", "[[disconnect]]", "connection dropped"],
   ])("keeps the partial answer when it %s, and can try again", async (_n, marker, message) => {
     const { user, before } = await open();

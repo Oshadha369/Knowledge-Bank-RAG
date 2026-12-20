@@ -43,6 +43,8 @@
   --info-tint: #e4effb;
   --warning: #8a5a00;
   --warning-tint: #fff3d9;
+  --caution: #b45309;
+  --caution-tint: #fff1de;
 
   /* Shelf colors (the palette keys of the API). Strong color = icon and stripe, tint = background. */
   --shelf-red: #c2362b;
@@ -115,6 +117,8 @@
   --color-info-tint: var(--info-tint);
   --color-warning: var(--warning);
   --color-warning-tint: var(--warning-tint);
+  --color-caution: var(--caution);
+  --color-caution-tint: var(--caution-tint);
 
   --color-shelf-red: var(--shelf-red);
   --color-shelf-red-tint: var(--shelf-red-tint);

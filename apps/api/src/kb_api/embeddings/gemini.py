@@ -19,9 +19,12 @@ from urllib.parse import urlsplit
 
 from kb_api.embeddings.errors import ProviderBusy, ProviderRejected
 from kb_api.embeddings.provider import DIMENSIONS, is_valid_vector
+from kb_api.embeddings.quota import MAX_BODY_BYTES, parse_limit
+from kb_api.modelusage.recorder import UsageRecorder
 
 BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
 MAX_ANSWER_BYTES = 2_000_000
+MAX_WAIT = 120.0  # the longest pause between tries; the reported wait itself is kept apart
 # 401 and 403 mean our key is wrong or was withdrawn: a problem of ours, not of the book, so books
 # wait for it to be mended instead of failing for good.
 BUSY_CODES = {401, 403, 408, 429, 500, 502, 503, 504}
@@ -46,6 +49,7 @@ class GeminiEmbedder:
         concurrency: int = 4,
         timeout: float = 30,
         base_url: str = BASE_URL,
+        usage: UsageRecorder | None = None,
     ) -> None:
         parts = urlsplit(base_url)
         local = parts.scheme == "http" and parts.hostname == "127.0.0.1" and parts.username is None
@@ -59,6 +63,7 @@ class GeminiEmbedder:
         self._url = f"{base_url}/models/{model}:embedContent"
         self._concurrency = concurrency
         self._timeout = timeout
+        self._usage = usage
 
     async def embed(self, texts: list[str]) -> list[list[float]]:
         gate = asyncio.Semaphore(self._concurrency)
@@ -94,19 +99,42 @@ class GeminiEmbedder:
             with OPENER.open(request, timeout=self._timeout) as answer:
                 data: Any = json.loads(answer.read(MAX_ANSWER_BYTES))
         except urllib.error.HTTPError as problem:
-            problem.close()
-            if problem.code in BUSY_CODES:
-                raise ProviderBusy(f"model answered {problem.code}", wait_hint(problem)) from None
-            raise ProviderRejected(f"model answered {problem.code}") from None
+            raise busy_or_rejected(problem, self.model, self._usage) from None
         except (urllib.error.URLError, TimeoutError, ConnectionError, OSError):
             raise ProviderBusy("could not reach the model") from None
         except ValueError:
             raise ProviderRejected("the model's answer was not JSON") from None
+        if self._usage is not None:
+            self._usage.succeeded(self.model)
         embedding = data.get("embedding") if isinstance(data, dict) else None
         values = embedding.get("values") if isinstance(embedding, dict) else None
         if not isinstance(values, list) or not is_valid_vector(values):
             raise ProviderRejected("the model's answer had no usable vector")
         return [float(x) for x in values]
+
+
+def busy_or_rejected(
+    problem: urllib.error.HTTPError, model: str, usage: UsageRecorder | None
+) -> ProviderBusy | ProviderRejected:
+    """The exception for an error answer. A 429 is read for what Google says about the limit, and
+    that is recorded for the usage page; a day's allowance that is used up is marked, so nobody
+    keeps asking."""
+    try:
+        if problem.code == 429:
+            try:
+                body = problem.read(MAX_BODY_BYTES)
+            except OSError:
+                body = b""
+            info = parse_limit(body, wait_hint(problem))
+            if usage is not None:
+                usage.limited(model, info)
+            wait = None if info.retry_after is None else min(info.retry_after, MAX_WAIT)
+            return ProviderBusy(f"model answered {problem.code}", wait, info)
+        if problem.code in BUSY_CODES:
+            return ProviderBusy(f"model answered {problem.code}", wait_hint(problem))
+        return ProviderRejected(f"model answered {problem.code}")
+    finally:
+        problem.close()
 
 
 def wait_hint(problem: urllib.error.HTTPError) -> float | None:
@@ -117,4 +145,4 @@ def wait_hint(problem: urllib.error.HTTPError) -> float | None:
         return None
     if seconds is None or not math.isfinite(seconds) or seconds < 0:
         return None
-    return min(seconds, 120.0)
+    return min(seconds, MAX_WAIT)
