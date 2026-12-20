@@ -78,7 +78,7 @@ function Get-LaunchArguments([string] $domain) {
         "--display-name", $DisplayName
     )
     if ($domain) { $arguments += @("--fault-domain", $domain) }
-    return , $arguments
+    return $arguments
 }
 
 function Test-MachineExists {
