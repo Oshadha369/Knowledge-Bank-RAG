@@ -63,9 +63,9 @@ Two things hold people's data and both need a backup: **the database** and **the
 **Database.** `scripts/backup-db.sh` writes a compressed `pg_dump`; `scripts/restore-db.sh`
 restores it into an empty database and refuses one that already has tables.
 
-- Schedule: daily at least, kept for 14 days, in a different place from the database. **TBD
-  host**: Supabase paid plans have daily backups and point-in-time recovery, the free plan has
-  neither, so use the script (from a scheduled job) on the free plan.
+- Schedule: daily at least, kept for 14 days, in a different place from the database. The free
+  Supabase plan has no backups of its own, so use `scripts/backup-scheduled.ps1` (below) from a
+  scheduled job; plans with daily backups and point-in-time recovery are paid and not used.
 - The backup role must read every row, ignoring row-level security: a superuser, or a login with
   `BYPASSRLS` (best: a dedicated read-only backup role). Even the table owner is not enough,
   because the tables force their policies; `pg_dump` then stops with an error and the script
@@ -78,6 +78,30 @@ restores it into an empty database and refuses one that already has tables.
 - The script writes the file unencrypted: encrypt it before it leaves the machine.
 - Backups hold personal data. Encrypt them at rest, restrict who can read them, and delete old
   ones. A deleted account stays in older backups until they expire: say so in the privacy policy.
+
+**Scheduled backup (Windows, DESIGN.md D-67).** `scripts/backup-scheduled.ps1` runs `pg_dump`
+in a throw-away Docker container (no PostgreSQL tools needed), locks the dump with a passphrase
+(AES-256-GCM, `kb_api.ops.backup_vault`), deletes the plain file, and removes backups older than 14
+days (the newest 3 always stay). Docker Desktop must be running when it fires.
+1. Copy `docs/backup-settings.example` to a folder **outside** the repository, fill it in (database
+   login, a passphrase of 12 or more characters, and a backup folder; an external drive or a
+   synced folder protects you if this computer fails). The file holds secrets: never commit it.
+2. **Write the passphrase down somewhere safe.** If it is lost, every backup is unreadable.
+3. Try it once by hand: `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\backup-scheduled.ps1 -Settings <your settings file>`.
+   It exits 0 and adds a line to `backup.log` in the backup folder; any failure exits 1.
+4. Schedule it (run in PowerShell; `StartWhenAvailable` runs a missed backup when the computer is
+   next on):
+   ```powershell
+   $run = '-NoProfile -ExecutionPolicy Bypass -File "<repo>\scripts\backup-scheduled.ps1" -Settings "<settings file>"'
+   Register-ScheduledTask -TaskName 'KnowledgeBankBackup' `
+     -Action (New-ScheduledTaskAction -Execute 'powershell.exe' -Argument $run) `
+     -Trigger (New-ScheduledTaskTrigger -Daily -At 2:30am) `
+     -Settings (New-ScheduledTaskSettingsSet -StartWhenAvailable)
+   ```
+5. Look at `backup.log` (or the newest file's date) every week: nothing tells you if the task stops.
+6. To open one: `PYTHONPATH=src KB_BACKUP_PASSPHRASE=... python -m uv run python -m kb_api.ops.backup_vault decrypt <file>.dump.enc <file>.dump`
+   in `apps/api`, then restore with `scripts/restore-db.sh` as below.
+Not covered: the file bucket (below), and the sign-in data in Supabase's `auth` schema.
 
 **Files.** Turn on object versioning or a second bucket with replication on the file store
 (**TBD host**), and add a lifecycle rule that expires `staging/` after a day (upload leftovers).

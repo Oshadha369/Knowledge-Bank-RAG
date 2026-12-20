@@ -1,60 +1,118 @@
 # Knowledge Bank
 
-A personal library on the web: organize documents on shelves, read and annotate them in the browser, and ask an AI assistant questions answered from your own documents, with page citations.
+A personal library on the web. Organize documents ("books") on shelves, read and annotate them in
+the browser, and ask an AI assistant questions that it answers from your own documents, with page
+citations.
 
-**Status:** the frontend is complete and signed off, running on a mock API. The backend is being built phase by phase; so far only its foundation exists (`apps/api`, which the web app does not use yet). See [PLAN.md](PLAN.md).
+**Status:** version 1.0.0 beta. The frontend and backend are built and tested; the first public
+deployment is still to come. See [release notes](docs/release-notes/v1.0.0-beta.md) and
+[PLAN.md](PLAN.md).
 
-## Documentation
+## Features
 
-| File | Purpose |
+- Shelves and books for PDF, DOCX, XLSX, PPTX, TXT and Markdown (up to 50 MB each).
+- One in-page reader with zoom, highlights, notes and bookmarks.
+- Chat that answers only from your books, shows page citations, and says so when the answer is not
+  in them. Mention books to limit a question to them.
+- Private by default: each person's data is isolated by row-level security. Download or delete
+  everything from the Account page.
+- Plain language and large labelled buttons; light theme; keyboard and screen-reader friendly
+  (WCAG 2.1 AA checks run on every screen).
+
+## Technology
+
+| Part | Stack |
 | --- | --- |
-| [PLAN.md](PLAN.md) | Phases and current status |
-| [DESIGN.md](DESIGN.md) | Architecture and decisions |
-| [FRONTEND-ACCEPTANCE.md](FRONTEND-ACCEPTANCE.md) | Frontend requirement checklist and test report |
-| [CLAUDE.md](CLAUDE.md), [GEMINI.md](GEMINI.md) | Rules for AI coding agents (kept identical) |
+| Web | Next.js (App Router), React, TypeScript, Tailwind CSS, shadcn/ui, TanStack Query, Zustand, PDF.js |
+| API | Python 3.11, FastAPI, SQLAlchemy 2 (async), Alembic, RQ worker |
+| Data | PostgreSQL 16 + pgvector (Supabase), Cloudflare R2 files, Valkey |
+| AI | Google Gemini embeddings and answers |
+| Tooling | pnpm + Turborepo, uv, Vitest, Playwright + axe, pytest, GitHub Actions |
 
-The original specification Word files are kept locally in `files/` and are not committed.
+## How it works
 
-## Requirements
+```mermaid
+flowchart LR
+  B[Browser: Next.js] -->|/api/v1| A[FastAPI]
+  A --> D[(PostgreSQL + pgvector)]
+  A --> F[(File store, R2)]
+  A -->|queue| W[Worker]
+  W --> D
+  W --> F
+  A --> G[Gemini]
+  W --> G
+```
 
-- Node.js 24 or newer
-- pnpm 12 or newer
+An uploaded book is converted, read page by page, cut into passages and embedded. A question is
+turned into a vector, matched against passages by meaning and by words, and the best passages go
+to the model with instructions to answer only from them and cite pages. Details:
+[RAG pipeline](docs/rag-pipeline/rag-pipeline.md) and
+[architecture](docs/technical-documentation/architecture.md).
 
-## Getting started
+![The shelf screen](docs/user-manual/images/03-library.png)
+
+## Prerequisites
+
+- Node.js 24 and pnpm
+- Python 3.11 and [uv](https://docs.astral.sh/uv/) (for the backend)
+- Docker (database, Valkey, worker)
+
+## Quick start (frontend with the mock API)
 
 ```bash
 pnpm install
-cp apps/web/.env.example apps/web/.env   # optional; defaults to mock mode
-pnpm dev                                 # http://localhost:3000
+pnpm dev            # http://localhost:3000, mock mode
 ```
 
-## Commands
+Sign in with `reader@example.com` and `reading-room-1`, or create an account (the confirmation code
+is `123456`; no email is sent). Mock data is kept in the browser; `window.__kbMock.reset()` restores
+the sample library.
 
-Run from the repository root.
+## Run with the real backend
 
-| Command | What it does |
-| --- | --- |
-| `pnpm dev` | Start the web app |
-| `pnpm build` | Production build |
-| `pnpm lint` | ESLint |
-| `pnpm typecheck` | TypeScript, strict |
-| `pnpm test` | Unit and component tests (Vitest) |
-| `pnpm test:e2e` | Playwright end-to-end and accessibility tests (builds first) |
-| `pnpm lint:contract` | Lint the OpenAPI contract |
-| `pnpm generate:api-types` | Regenerate TypeScript types from the contract |
-| `pnpm format` / `pnpm format:check` | Prettier |
-
-First time running end-to-end tests: `pnpm --filter web exec playwright install chromium firefox webkit`.
-
-## Layout
-
-```text
-apps/web/            Next.js app (src/mocks is the mock API)
-packages/api-types/  TypeScript types generated from the contract
-contracts/           openapi.yaml, the API contract
-.github/             CI workflow
+```bash
+docker compose up -d db cache            # PostgreSQL + pgvector, Valkey
+cd apps/api
+cp .env.example .env                      # fill in; never commit it
+python -m uv sync
+python -m uv run alembic upgrade head     # as the table owner
+python -m uv run uvicorn --app-dir src --factory kb_api.main:create_app --port 8000
 ```
 
-## Mock API
+The worker runs in Docker (`docker compose up --build`). Then set `NEXT_PUBLIC_API_MODE=real` and
+the API and Supabase addresses in `apps/web/.env.local` (see `apps/web/.env.example`). The
+full list of `KB_` settings is in [apps/api/README.md](apps/api/README.md). Database set-up and
+migrations: [database guide](docs/database/README.md).
 
-Until the backend exists, the app talks to a mock API that runs in the browser (`NEXT_PUBLIC_API_MODE=mock`, the default). Its data is kept in your browser, so changes survive a reload. In the browser console, `window.__kbMock.reset()` restores the sample library; see [DESIGN.md](DESIGN.md) section 2.5 for the other controls. To look around, sign in with `reader@example.com` and the password `reading-room-1`, or create an account (the confirmation code is `123456`; no email is sent).
+## Tests
+
+```bash
+pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build
+NEXT_PUBLIC_API_MODE=mock pnpm test:e2e     # Playwright + axe
+cd apps/api && python -m uv run pytest -q -W error   # needs: docker compose up -d db cache
+```
+
+Results: [final test report](docs/test-reports/final-test-report.md).
+
+## Deployment
+
+Free tiers only: web on Vercel, API and worker on your own machine behind a free tunnel,
+Supabase, Cloudflare R2, Gemini free key. See [beta hosting](docs/beta-hosting.md),
+[accounts setup](docs/accounts-setup.md), [runbook](docs/runbook.md) and the
+[go-live checklist](docs/go-live-checklist.md). Nothing is deployed without the owner's approval.
+
+## Documentation
+
+See the [documentation index](docs/README.md): user manual, administrator guide, technical
+documentation, API reference, database guide, RAG pipeline, test report, release notes.
+Project rules for AI coding agents: [CLAUDE.md](CLAUDE.md) and [GEMINI.md](GEMINI.md).
+
+## Security
+
+Please report a vulnerability privately to the repository owner rather than in a public issue. No
+secrets belong in the repository; `.env*` files are git-ignored except `.env.example`.
+See the [OWASP checklist](docs/owasp-checklist.md).
+
+## Licence
+
+No licence has been chosen yet. Until the owner adds one, all rights are reserved.

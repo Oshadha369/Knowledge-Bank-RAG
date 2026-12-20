@@ -29,6 +29,9 @@ only after checking it on the real thing. BE-10 prepared this list; none of it i
       day, versioning or replication for backups.
 - [ ] Gemini key in `apps/api/.env` (a free key means test files only); the real clients run once and adjusted (DESIGN.md
       D-57 and D-58 say they have never been run against Google).
+- [ ] Scheduled database backup (D-67, `docs/runbook.md` section 4): settings file outside the repository,
+      passphrase written down safely, one manual run exits 0, task registered, one backup opened and
+      restored with `scripts/restore-db.sh`, backup folder on a different drive or synced folder.
 - [ ] Valkey (managed or a container) reachable from the API and the worker.
 - [ ] Domain and HTTPS for the web app and the API; `KB_CORS_ORIGINS` lists the web address only.
 

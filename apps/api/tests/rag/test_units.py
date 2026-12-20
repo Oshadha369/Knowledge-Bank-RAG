@@ -120,3 +120,11 @@ async def test_the_fake_model_copies_the_best_sentence_and_cites_its_passage() -
 async def test_the_fake_model_says_not_found_when_nothing_matches() -> None:
     prompt = build_prompt("What is the capital of Australia?", [passage("Cells divide.")])
     assert "".join([p async for p in FakeAnswerModel().stream("s", prompt)]).strip() == NOT_FOUND
+
+
+def test_word_search_stays_a_weak_second_signal() -> None:
+    # Measured on real books (DESIGN.md D-68): at 0.5 it pushed the right page down; 0.2 did not.
+    from kb_api.rag import retrieval
+
+    assert retrieval.WORD_WEIGHT == 0.2
+    assert retrieval.WORD_WEIGHT <= retrieval.MEANING_WEIGHT / 4
