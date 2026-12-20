@@ -9,6 +9,7 @@ from typing import Any
 import pytest
 
 from kb_api.embeddings import ProviderBusy
+from kb_api.embeddings.errors import LimitInfo
 from kb_api.embeddings.fake import FakeEmbedder
 from kb_api.rag.fake_model import FakeAnswerModel
 from kb_api.rag.prompt import NOT_FOUND
@@ -33,6 +34,7 @@ class Scripted(FakeAnswerModel):
 
     def __init__(self) -> None:
         self.fail_after: int | None = None
+        self.limit: LimitInfo | None = None
         self.prompts: list[str] = []
         self.rewrites: list[str] = []
 
@@ -40,7 +42,7 @@ class Scripted(FakeAnswerModel):
         self.prompts.append(prompt)
         for index, word in enumerate(self._answer(prompt).split(" ")):
             if self.fail_after is not None and index >= self.fail_after:
-                raise ProviderBusy("dropped")
+                raise ProviderBusy("dropped", None, self.limit)
             yield word + " "
 
     async def complete(self, system: str, prompt: str) -> str:
@@ -54,6 +56,7 @@ MODEL = Scripted()
 @pytest.fixture
 def model() -> Scripted:
     MODEL.fail_after = None
+    MODEL.limit = None
     MODEL.prompts.clear()
     MODEL.rewrites.clear()
     return MODEL
@@ -565,3 +568,16 @@ def test_only_a_few_answers_may_be_written_at_once_by_one_person(
     status, _, body = ask(ann, new_chat(ann))
     assert status == 429 and body["error"]["code"] == "rate_limited"
     assert ask(ben, new_chat(ben))[0] == 200  # someone else is not held up
+
+
+def test_a_used_up_daily_allowance_gets_its_own_code_so_the_page_can_explain(
+    ann: Person, library: dict[str, str], model: Scripted
+) -> None:
+    model.fail_after = 0
+    model.limit = LimitInfo("day", 1000, 19096.0)
+    chat = new_chat(ann)
+    status, events, _ = ask(ann, chat)
+    assert status == 200 and names(events)[-1] == "error"
+    assert events[-1][1]["code"] == "ai_limit_reached"
+    assert "allowance" in events[-1][1]["message"]
+    assert messages(ann, chat)[1]["incomplete"] is True  # still saved, so it can be written again

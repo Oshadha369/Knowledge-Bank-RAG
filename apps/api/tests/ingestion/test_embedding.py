@@ -6,10 +6,11 @@ import time
 import pytest
 
 from kb_api.embeddings import ProviderBusy, ProviderRejected
+from kb_api.embeddings.errors import LimitInfo
 from kb_api.embeddings.fake import FakeEmbedder
 from kb_api.ingestion.embedding import embed_pending
 from kb_api.ingestion.errors import Transient
-from kb_api.ingestion.pipeline import EMBED_BUSY, EMBED_FAILED
+from kb_api.ingestion.pipeline import EMBED_BUSY, EMBED_DAILY_LIMIT, EMBED_FAILED
 from kb_api.ingestion.reembed import reembed_document, stale_books
 from tests.conftest import Database
 from tests.ingestion.support import Setup
@@ -260,3 +261,17 @@ async def test_embedding_stops_before_the_job_time_limit_so_the_book_is_not_blam
     await setup.run(book, last=True)
     row = await setup.row(book)
     assert (row["status"], row["error_message"]) == ("failed", EMBED_BUSY)  # not "too big"
+
+
+async def test_a_used_up_day_ends_the_book_at_once_instead_of_retrying_into_a_wall(
+    setup: Setup,
+) -> None:
+    done = ProviderBusy("x", None, LimitInfo("day", 1000, 19096.0))
+    setup.embedder = Scripted(*[done] * 10)
+    book = await setup.book(FIVE_PAGES)
+    await setup.run(book, last=False, embedding_retries=0)  # not the last try, and no Transient
+    row = await setup.row(book)
+    assert (row["status"], row["error_message"]) == ("failed", EMBED_DAILY_LIMIT)
+    assert len(await setup.chunks(book)) == 5  # the passages are kept, so "Try again" carries on
+    assert setup.store.files[row["storage_key"]] == FIVE_PAGES
+    assert (await setup.job(book))["error"] == "daily_limit"

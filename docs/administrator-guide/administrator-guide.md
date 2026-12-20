@@ -134,7 +134,21 @@ Rules:
 | 503 `storage_unavailable` | File store unreachable or wrong keys | Check bucket, keys, `KB_STORAGE_ENDPOINT` |
 | 500 | A bug | Find the `request_id` from the person's report; read the log |
 | Database slow or full | Many passages and vectors | Check table sizes; the vector index is HNSW (D-50) |
+| Chat says "AI allowance for today is used up", or books fail with the same reason | The free Gemini key's **daily** limit (for example 1,000 embedding requests a day) is used up. Each passage of a book and each question costs one request | Open **AI usage** (below). Wait for the reset; failed books continue where they stopped with "Try again". Do not re-upload |
 | Tunnel address changed | Quick tunnels get a new address on every start | Update the API address in the web app's settings and redeploy, or use a stable free tunnel ([beta-hosting.md](../beta-hosting.md)) |
+
+**The AI usage page** (`GET /api/v1/model-status`, any signed-in person) shows, per model: its
+status, how many requests the app made that Google accepted today, the daily limit size **as Google
+last reported it**, and the reset time. Google gives no remaining-quota figure for a key, so:
+
+- The percentage appears only after Google has reported a limit size (the first time a limit is
+  hit), and it is the app's own count against it. Requests made elsewhere with the same key (for
+  example the evaluation scripts) are not counted, and Google counts per **project**, not per key.
+  When Google says the allowance is used up, the page shows 0% whatever the count says.
+- The numbers live in Valkey (`kb:usage:<model>:*`), shared by the API and the worker. If Valkey is
+  down the page shows "not available", never zero. Flushing Valkey resets the counts.
+- A used-up **daily** limit is not retried: books end at once with a plain reason (their passages are
+  kept) and chat shows the `ai_limit_reached` message; a short per-minute limit still waits and retries.
 
 More detail is in the [runbook](../runbook.md), section 5.
 

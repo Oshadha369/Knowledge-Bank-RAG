@@ -1,6 +1,7 @@
 import { resetAccounts } from "./auth/accounts";
 import { controls, failNext, resetControls, type FailSpec } from "./controls";
 import { resetDb } from "./db/store";
+import type { ModelStatusScenario } from "./model-status";
 
 export interface KbMockControls {
   /** Back to the sample data (or a brand-new empty account) and the sample reader's account, then reloads. */
@@ -13,6 +14,8 @@ export interface KbMockControls {
   setProcessingTime(ms: number): void;
   /** Makes the next request(s) fail, for example `{ status: 500, code: "internal_error" }`. */
   failNext(spec: FailSpec): void;
+  /** What the AI usage page shows: healthy, moderate, low, critical, busy, daily-limit, unknown or practice. */
+  setModelStatus(scenario: ModelStatusScenario): void;
   /** Restores the default speeds and clears queued failures. */
   resetControls(): void;
 }
@@ -40,6 +43,9 @@ export function installWindowControls(): void {
     },
     setProcessingTime(ms) {
       controls.processingMs = ms;
+    },
+    setModelStatus(scenario) {
+      controls.modelStatus = scenario;
     },
     failNext,
     resetControls,

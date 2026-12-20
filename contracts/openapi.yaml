@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Knowledge Bank API
-  version: 1.0.0
+  version: 1.1.0
   description: |
     Contract for the Knowledge Bank web app. The frontend, the mock server (MSW) and the
     future backend all use this file. Version 1.0.0 is frozen (FE-13): a change to it needs
@@ -86,6 +86,37 @@ paths:
         "204": { description: The account was deleted. }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "422": { $ref: "#/components/responses/ValidationError" }
+
+  /model-status:
+    get:
+      tags: [Account]
+      operationId: getModelStatus
+      summary: How much of the AI models' allowance the app has used
+      description: |
+        For each AI model the app uses: its name, whether it is working, and what is **really
+        known** about its allowance. The provider gives no "remaining quota" figure for an API
+        key, so nothing here is estimated:
+
+        - `requests_today` counts the requests this app made that the provider accepted, for the
+          current provider day (Pacific time). Requests made elsewhere with the same key are not
+          counted.
+        - `daily_limit` is the size of the daily allowance **as the provider last reported it**
+          when it refused a request. It is null until then.
+        - `remaining` and `remaining_percent` exist only when `daily_limit` is known. They are
+          `daily_limit` minus the count (`percent_basis` says so). When the provider said the
+          allowance is used up they are zero.
+        - `resets_at` is the provider's own reported time while a limit is active
+          (`reset_source: reported_by_provider`); otherwise the provider's documented schedule
+          (`documented_schedule`, in `reset_zone`).
+
+        Any signed-in person may call it; it holds nothing about any person.
+      responses:
+        "200":
+          description: One entry per model.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ModelStatusReport" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
 
   /me/export:
     get:
@@ -855,6 +886,58 @@ components:
         questions_today: { type: integer, minimum: 0 }
         questions_daily_limit: { type: integer, minimum: 0 }
         created_at: { type: string, format: date-time }
+    ModelStatusReport:
+      type: object
+      required: [generated_at, models]
+      properties:
+        generated_at: { type: string, format: date-time }
+        models:
+          type: array
+          items: { $ref: "#/components/schemas/ModelStatus" }
+    ModelStatus:
+      type: object
+      required:
+        - model
+        - purpose
+        - provider
+        - status
+        - requests_today
+        - daily_limit
+        - remaining
+        - remaining_percent
+        - percent_basis
+        - resets_at
+        - reset_source
+        - reset_zone
+        - last_success_at
+        - message
+      properties:
+        model: { type: string }
+        purpose: { type: string, enum: [embeddings, answers] }
+        provider:
+          type: string
+          enum: [gemini, fake]
+          description: "`fake` is a built-in practice model with no usage to show."
+        status:
+          type: string
+          enum: [available, busy, daily_limit_reached, unknown]
+          description: |
+            `busy`: the provider asked us to slow down for a short while. `daily_limit_reached`:
+            the day's allowance is used up. `unknown`: nothing recorded yet, or not readable.
+        requests_today: { type: [integer, "null"], minimum: 0 }
+        daily_limit: { type: [integer, "null"], minimum: 0 }
+        remaining: { type: [integer, "null"], minimum: 0 }
+        remaining_percent: { type: [number, "null"], minimum: 0, maximum: 100 }
+        percent_basis: { type: [string, "null"], enum: [counted_by_app, null] }
+        resets_at: { type: [string, "null"], format: date-time }
+        reset_source:
+          type: [string, "null"]
+          enum: [reported_by_provider, documented_schedule, null]
+        reset_zone:
+          type: [string, "null"]
+          description: The provider's time zone for a documented schedule, like America/Los_Angeles.
+        last_success_at: { type: [string, "null"], format: date-time }
+        message: { type: string, description: Plain-language text safe to show. }
     ProfileUpdate:
       type: object
       required: [display_name]
@@ -1322,7 +1405,11 @@ components:
       type: object
       required: [code, message]
       properties:
-        code: { type: string }
+        code:
+          type: string
+          description: |
+            `provider_unavailable` (the model could not be used) or `ai_limit_reached` (the day's
+            AI allowance is used up; see `getModelStatus` for when it resets).
         message: { type: string }
 
     PageInfo:

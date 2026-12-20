@@ -14,6 +14,7 @@ deployment is still to come. See [release notes](docs/release-notes/v1.0.0-beta.
 - One in-page reader with zoom, highlights, notes and bookmarks.
 - Chat that answers only from your books, shows page citations, and says so when the answer is not
   in them. Mention books to limit a question to them.
+- An **AI usage** page that shows how much of the AI's daily allowance is left and when it resets (only what can really be known; nothing estimated), and a clear message when it is used up.
 - Private by default: each person's data is isolated by row-level security. Download or delete
   everything from the Account page.
 - Plain language and large labelled buttons; light theme; keyboard and screen-reader friendly

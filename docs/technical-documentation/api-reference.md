@@ -1,6 +1,6 @@
 # API reference
 
-Generated from [`contracts/openapi.yaml`](../../contracts/openapi.yaml) **version 1.0.0**, which is the source of truth: if this page and the contract differ, the contract wins. The contract is frozen at 1.0.0; a change needs the owner's approval and a new version number, with the generated types, the mock and the tests changed together (CLAUDE.md section 5).
+Generated from [`contracts/openapi.yaml`](../../contracts/openapi.yaml) **version 1.1.0**, which is the source of truth: if this page and the contract differ, the contract wins. The contract is frozen at 1.0.0; a change needs the owner's approval and a new version number, with the generated types, the mock and the tests changed together (CLAUDE.md section 5).
 
 ## Conventions
 
@@ -23,6 +23,7 @@ Generated from [`contracts/openapi.yaml`](../../contracts/openapi.yaml) **versio
 | `GET /me` | Current profile and usage | none | 200 `Profile` | 401 |
 | `PATCH /me` | Update the display name | body: `ProfileUpdate` | 200 `Profile` | 401, 422 |
 | `DELETE /me` | Delete the account and all data | body: `AccountDelete` | 204 none | 401, 422 |
+| `GET /model-status` | How much of the AI models' allowance the app has used | none | 200 `ModelStatusReport` | 401 |
 | `GET /me/export` | Download all of the user's data (NFR-004) | none | 200 `DataExport` | 401 |
 
 ## Shelves
@@ -103,6 +104,32 @@ Fields marked * are required.
 | `questions_today`* | integer |  |
 | `questions_daily_limit`* | integer |  |
 | `created_at`* | string (date-time) |  |
+
+### ModelStatusReport
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `generated_at`* | string (date-time) |  |
+| `models`* | array of ModelStatus |  |
+
+### ModelStatus
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `model`* | string |  |
+| `purpose`* | `embeddings` \| `answers` |  |
+| `provider`* | `gemini` \| `fake` | `fake` is a built-in practice model with no usage to show. |
+| `status`* | `available` \| `busy` \| `daily_limit_reached` \| `unknown` | `busy`: the provider asked us to slow down for a short while. `daily_limit_reached`: the day's allowance is used up. `unknown`: nothing recorded yet, or not readable. |
+| `requests_today`* | integer or null |  |
+| `daily_limit`* | integer or null |  |
+| `remaining`* | integer or null |  |
+| `remaining_percent`* | number or null |  |
+| `percent_basis`* | `counted_by_app` \| `None` |  |
+| `resets_at`* | string or null (date-time) |  |
+| `reset_source`* | `reported_by_provider` \| `documented_schedule` \| `None` |  |
+| `reset_zone`* | string or null | The provider's time zone for a documented schedule, like America/Los_Angeles. |
+| `last_success_at`* | string or null (date-time) |  |
+| `message`* | string | Plain-language text safe to show. |
 
 ### ProfileUpdate
 
@@ -457,7 +484,7 @@ One of: `StartEvent`, `TokenEvent`, `Citation`, `DoneEvent`, `ErrorEvent`
 
 | Field | Type | Notes |
 | --- | --- | --- |
-| `code`* | string |  |
+| `code`* | string | `provider_unavailable` (the model could not be used) or `ai_limit_reached` (the day's AI allowance is used up; see `getModelStatus` for when it resets). |
 | `message`* | string |  |
 
 ### PageInfo

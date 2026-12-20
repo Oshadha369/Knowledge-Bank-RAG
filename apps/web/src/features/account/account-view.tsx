@@ -1,7 +1,8 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Download, LogOut, Trash2 } from "lucide-react";
+import { Download, Gauge, LogOut, Trash2 } from "lucide-react";
+import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -157,6 +158,13 @@ export function AccountView() {
           Each book can be up to {formatBytes(me.max_file_size_bytes)}. Your question count starts
           again tomorrow.
         </p>
+        <div>
+          <Button asChild variant="outline">
+            <Link href="/ai-usage">
+              <Gauge aria-hidden="true" /> See AI usage
+            </Link>
+          </Button>
+        </div>
       </Section>
 
       <Section title="Your data">

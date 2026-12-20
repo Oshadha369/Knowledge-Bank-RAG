@@ -68,7 +68,10 @@ export function startAnswerStream(args: StreamArgs): Response {
           for (const piece of paragraph.text.match(/\S+\s*/g) ?? []) {
             await sleep(pause);
             if (state.stopped || state.cancelled) break write;
-            if (pieces === FAIL_AFTER_PIECES && scenarios.has("error")) {
+            if (
+              pieces === FAIL_AFTER_PIECES &&
+              (scenarios.has("error") || scenarios.has("limit"))
+            ) {
               outcome = "error";
               break write;
             }
@@ -109,8 +112,10 @@ export function startAnswerStream(args: StreamArgs): Response {
 
         if (outcome === "error") {
           send("error", {
-            code: "provider_unavailable",
-            message: "Something went wrong while writing the answer. Please try again.",
+            code: scenarios.has("limit") ? "ai_limit_reached" : "provider_unavailable",
+            message: scenarios.has("limit")
+              ? "The AI allowance for today is used up. It works again after the reset."
+              : "Something went wrong while writing the answer. Please try again.",
           });
           return close();
         }
