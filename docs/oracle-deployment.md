@@ -22,7 +22,7 @@ Free-tier rules change. Check the current page: [Always Free
 resources](https://docs.oracle.com/iaas/Content/FreeTier/resourceref.htm).
 
 - **Allowance:** user reports from 2026 say the Arm machine is limited to 2 CPUs and 12 GB, not the
-  older 4 CPUs and 24 GB. 2 CPUs and 12 GB are enough for this app (about 3 GB at most in use).
+  older 4 CPUs and 24 GB. 1 OCPU and 4 GB are enough for this app (the compose file limits the API to 1 GB and the worker to 2 GB); that leaves the rest of the allowance for other projects.
 - **Idle reclamation:** Oracle may reclaim an Always Free instance it judges idle (a community post
   quoting the policy names memory use under 10% over 7 days for Arm machines). This app is light, so
   it may count as idle. Read Oracle's policy and watch for e-mails from Oracle.
@@ -39,7 +39,7 @@ resources](https://docs.oracle.com/iaas/Content/FreeTier/resourceref.htm).
 2. Compute > Instances > Create instance:
    - Image: **Ubuntu 24.04** (the Arm "aarch64" build is fine: every image used here has an Arm
      build).
-   - Shape: **Ampere A1 Flex**, 2 OCPU and 12 GB. If Arm is out of capacity, the free **AMD
+   - Shape: **Ampere A1 Flex**, 1 OCPU and 4 GB (add 2 GB of swap, see below). If Arm is out of capacity, the free **AMD
      Micro** (1 GB) is too small for the worker: do not use it.
    - Boot volume: 50 GB (free allowance is 200 GB in total).
    - Add your SSH public key (or let Oracle create one and download it; keep it private).
@@ -73,6 +73,16 @@ Caddy needs a name, not a bare IP address, to get a free certificate.
 3. Wait a minute, then `nslookup kb-yourname.duckdns.org` should show that IP.
 
 ## 4. Install Docker on the machine
+
+First add 2 GB of swap, a safety net for a 4 GB machine:
+
+```bash
+sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile
+sudo mkswap /swapfile && sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+```
+
+Then Docker:
 
 ```bash
 ssh ubuntu@<public IP>
@@ -168,7 +178,7 @@ because the database stays on Supabase. Supabase free projects pause after about
   streamed chat answers (`flush_interval -1`), which a quick tunnel does not support.
 - **No published ports** except 80 and 443 on Caddy. The API's `FORWARDED_ALLOW_IPS=*` is safe only
   because nothing but Caddy can reach it; do not add a `ports:` entry to `api`.
-- **Memory limits** (API 1 GB, worker 3 GB) keep one runaway conversion from taking the machine.
+- **Memory limits** (API 1 GB, worker 2 GB) keep one runaway conversion from taking the machine.
 - **Valkey keeps its data** (`--appendonly yes`, volume `cache-data`), so queued books and the AI
   usage count survive a restart.
 - **Arm:** the Python, Valkey, Caddy and `uv` images and the PDF library all have Arm builds. Not
