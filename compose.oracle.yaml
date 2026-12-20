@@ -1,0 +1,86 @@
+# The whole backend on one always-on Linux machine (Oracle Cloud Always Free, Arm or x86), with a
+# free https address from Caddy. See docs/oracle-deployment.md. Nothing here starts by itself:
+# D-19 still holds, the owner decides when to deploy.
+#
+#   KB_DOMAIN=<name>.duckdns.org   (in a file called .env next to this one; git-ignored)
+#   docker compose -f compose.oracle.yaml up -d --build
+name: knowledge-bank
+
+services:
+  cache:
+    image: valkey/valkey:8
+    command: ["valkey-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - cache-data:/data
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  api:
+    build: apps/api
+    env_file: apps/api/.env
+    depends_on:
+      cache:
+        condition: service_healthy
+    environment:
+      KB_VALKEY_URL: valkey://cache:6379/0
+      KB_API_DOCS: "false"
+      # No published port: only Caddy, on this private Docker network, can reach the API, so
+      # trusting the forwarded address it sends is safe.
+      FORWARDED_ALLOW_IPS: "*"
+    mem_limit: 1g
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+  worker:
+    build:
+      context: apps/api
+      target: worker
+    env_file: apps/api/.env
+    depends_on:
+      cache:
+        condition: service_healthy
+    environment:
+      KB_VALKEY_URL: valkey://cache:6379/0
+    mem_limit: 3g
+    memswap_limit: 3g
+    cpus: 2
+    pids_limit: 512
+    read_only: true
+    tmpfs:
+      - /tmp:size=1g,mode=1777
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      KB_DOMAIN: ${KB_DOMAIN:?set KB_DOMAIN in a .env file next to compose.oracle.yaml}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+volumes:
+  cache-data:
+  caddy-data:
+  caddy-config:
