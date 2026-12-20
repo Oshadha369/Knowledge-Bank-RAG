@@ -341,6 +341,7 @@ erDiagram
 | Book fails: "looks like a scanned book" | No text layer (no OCR) | Expected; the original is kept. OCR is not part of version 1 |
 | Book fails: "took too long or needed too much memory" | File bigger than the 300 s job or the container memory | Upload a smaller file; raise `KB_JOB_TIMEOUT_SECONDS` carefully |
 | Book fails: "the helper is busy" | Gemini returned 429/5xx on the last try | Try again later; check the quota |
+| Book fails: "today's AI allowance is used up" | Google reported a **daily** limit. The job ends at once (no retries into a used-up day); passages already embedded are kept | Wait for the reset (see the AI usage page), then "Try again"; it continues where it stopped |
 | Book fails: "couldn't get this book ready for questions" | Gemini rejected the request (bad key, blocked) | Check `KB_GEMINI_API_KEY` and the model name |
 | Book is `ready` but nothing is found | Passages embedded by another model, or the book is not in the question's scope | `reembed --dry-run`; check the mentioned books |
 | Answer is always "I could not find that in your books" | No passages found (e.g. empty library, wrong scope), or the model wrote no `[n]` marker | Look at the request log by `request_id`; ask a simpler question; see section G |

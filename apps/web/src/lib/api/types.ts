@@ -34,6 +34,8 @@ export type Message = Schemas["Message"];
 export type MessageCreate = Schemas["MessageCreate"];
 export type Citation = Schemas["Citation"];
 export type ErrorResponse = Schemas["ErrorResponse"];
+export type ModelStatus = Schemas["ModelStatus"];
+export type ModelStatusReport = Schemas["ModelStatusReport"];
 
 export type StartEvent = Schemas["StartEvent"];
 export type TokenEvent = Schemas["TokenEvent"];

@@ -12,6 +12,7 @@ from kb_api.embeddings.errors import ProviderBusy, ProviderRejected
 from kb_api.embeddings.fake import FakeEmbedder
 from kb_api.embeddings.gemini import GeminiEmbedder
 from kb_api.embeddings.provider import EmbeddingProvider, is_valid_vector
+from kb_api.modelusage.recorder import UsageRecorder
 
 log = logging.getLogger("kb_api.embeddings")
 
@@ -19,7 +20,7 @@ FIRST_WAIT = 2.0
 LONGEST_WAIT = 30.0
 
 
-def make_provider(settings: Settings) -> EmbeddingProvider:
+def make_provider(settings: Settings, usage: UsageRecorder | None = None) -> EmbeddingProvider:
     if settings.embedding_provider == "fake":
         log.warning("embeddings use the FAKE model: search will not understand meanings")
         return FakeEmbedder()
@@ -30,6 +31,7 @@ def make_provider(settings: Settings) -> EmbeddingProvider:
         settings.embedding_model,
         concurrency=settings.embedding_concurrency,
         timeout=settings.embedding_timeout_seconds,
+        usage=usage,
     )
 
 
@@ -56,8 +58,8 @@ async def embed_texts(
         except TimeoutError:
             raise ProviderBusy("out of time") from None
         except ProviderBusy as problem:
-            if attempt == retries:
-                raise
+            if attempt == retries or problem.daily_limit:
+                raise  # a used-up day cannot be waited out in a few seconds
             wait = max(problem.retry_after or 0.0, min(LONGEST_WAIT, FIRST_WAIT * 2**attempt))
             wait += random.SystemRandom().uniform(0, wait / 4)  # workers must not move together
             if deadline is not None and clock() + wait >= deadline:

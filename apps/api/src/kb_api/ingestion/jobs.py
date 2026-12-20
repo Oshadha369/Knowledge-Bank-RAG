@@ -19,6 +19,7 @@ from kb_api.ingestion.errors import Transient
 from kb_api.ingestion.pipeline import TOOK_TOO_LONG, fail_document, process_document
 from kb_api.ingestion.reembed import reembed_document
 from kb_api.ingestion.runtime import Runtime
+from kb_api.modelusage.factory import make_usage_recorder
 from kb_api.storage import S3Store
 
 log = logging.getLogger("kb_api.ingestion")
@@ -29,6 +30,7 @@ async def build_runtime() -> AsyncIterator[Runtime]:
     """The database, the file store and the converter, made from the settings, for one job."""
     settings = get_settings()
     engine = create_engine(settings.database_url.get_secret_value())
+    usage = make_usage_recorder(settings)
     try:
         yield Runtime(
             factory=session_factory(engine),
@@ -41,10 +43,11 @@ async def build_runtime() -> AsyncIterator[Runtime]:
                 public_endpoint=settings.storage_public_endpoint,
             ),
             converter=LibreOfficeConverter(settings.soffice_path, settings.convert_timeout_seconds),
-            embedder=make_provider(settings),
+            embedder=make_provider(settings, usage),
             settings=settings,
         )
     finally:
+        usage.close()
         await engine.dispose()
 
 

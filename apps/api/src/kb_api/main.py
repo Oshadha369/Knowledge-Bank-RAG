@@ -27,11 +27,20 @@ from kb_api.ingestion.queueing import Ingestor, RqIngestor, queue_connection
 from kb_api.ingestion.runtime import Runtime
 from kb_api.logging_setup import configure_logging
 from kb_api.middleware import RequestIdMiddleware
+from kb_api.modelusage.factory import make_usage_recorder
 from kb_api.observability import configure_error_tracking
 from kb_api.rag.factory import make_rag_service
 from kb_api.rag.service import RagService
 from kb_api.request_context import HEADER
-from kb_api.routers import account, annotations, chat, documents, health, shelves
+from kb_api.routers import (
+    account,
+    annotations,
+    chat,
+    documents,
+    health,
+    model_status,
+    shelves,
+)
 from kb_api.storage import ObjectStore, S3Store
 
 API_PREFIX = "/api/v1"
@@ -84,8 +93,10 @@ def create_app(
             public_endpoint=settings.storage_public_endpoint,
         )
         app.state.storage = file_store
-        embedder = make_provider(settings)
-        app.state.rag = rag or make_rag_service(settings, embedder)
+        usage = make_usage_recorder(settings)
+        app.state.model_usage = usage
+        embedder = make_provider(settings, usage)
+        app.state.rag = rag or make_rag_service(settings, embedder, usage)
         app.state.generations = Generations()
         service_key = settings.supabase_service_role_key
         app.state.auth_admin = auth_admin or (
@@ -125,12 +136,13 @@ def create_app(
             with contextlib.suppress(asyncio.CancelledError):
                 await warm_up
             queue.close()
+            usage.close()
             await counters.aclose()
             await engine.dispose()
 
     app = FastAPI(
         title="Knowledge Bank API",
-        version="1.0.0",  # the contract version this code implements
+        version="1.1.0",  # the contract version this code implements
         docs_url="/docs" if settings.api_docs else None,
         redoc_url="/redoc" if settings.api_docs else None,
         openapi_url="/openapi.json" if settings.api_docs else None,
@@ -143,6 +155,7 @@ def create_app(
     app.include_router(chat.router, prefix=API_PREFIX)
     app.include_router(annotations.router, prefix=API_PREFIX)
     app.include_router(account.router, prefix=API_PREFIX)
+    app.include_router(model_status.router, prefix=API_PREFIX)
     # The last one added is outermost, so the id reaches every response, even a refused CORS check.
     app.add_middleware(
         CORSMiddleware,

@@ -4,11 +4,14 @@ import { commit, getDb, getOpenAccount, resetDb } from "../db/store";
 import { settleDocuments, toDocument, toProfile, toShelf, now } from "../db/helpers";
 import { ApiProblem } from "../http-problem";
 import { noContent, readBody, route, text } from "../http";
+import { modelStatusReport } from "../model-status";
 
 export const accountHandlers = [
   route.get("/health", () => HttpResponse.json({ status: "ok" as const })),
 
   route.get("/me", async () => HttpResponse.json(toProfile(await getDb()))),
+
+  route.get("/model-status", () => HttpResponse.json(modelStatusReport())),
 
   route.patch("/me", async ({ request }) => {
     const body = await readBody(request);

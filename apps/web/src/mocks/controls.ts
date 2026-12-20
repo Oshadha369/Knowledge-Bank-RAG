@@ -1,4 +1,5 @@
 import { ApiProblem } from "./http-problem";
+import type { ModelStatusScenario } from "./model-status";
 
 export interface FailSpec {
   status: number;
@@ -19,6 +20,8 @@ export const controls = {
   /** How long a document stays in "Reading" after upload (ms). */
   processingMs: 5000,
   failNext: null as (FailSpec & { remaining: number }) | null,
+  /** What the AI usage page shows: see `src/mocks/model-status.ts`. */
+  modelStatus: "healthy" as ModelStatusScenario,
 };
 
 const DEFAULTS = {
@@ -32,6 +35,7 @@ export function resetControls(): void {
   controls.tokenDelayMs = DEFAULTS.tokenDelayMs;
   controls.processingMs = DEFAULTS.processingMs;
   controls.failNext = null;
+  controls.modelStatus = "healthy";
 }
 
 /** Makes the mock instant. For tests. */
@@ -40,6 +44,7 @@ export function useInstantControls(): void {
   controls.tokenDelayMs = 0;
   controls.processingMs = 0;
   controls.failNext = null;
+  controls.modelStatus = "healthy";
 }
 
 export function failNext(spec: FailSpec): void {

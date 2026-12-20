@@ -33,6 +33,8 @@ const MESSAGES: Record<string, string> = {
   quota_exceeded: "You've reached today's limit for questions. It resets tomorrow.",
   rate_limited: "You're going a little fast. Please wait a moment and try again.",
   provider_unavailable: "The assistant is taking a break. Please try again soon.",
+  ai_limit_reached:
+    'The AI allowance for today is used up, so the assistant can\'t answer until it resets. Open "AI usage" in the menu to see when.',
   internal_error: "Something went wrong on our side. Please try again.",
 };
 

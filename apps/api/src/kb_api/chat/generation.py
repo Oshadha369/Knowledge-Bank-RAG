@@ -29,6 +29,7 @@ FAILED_MESSAGE = "Something went wrong while writing the answer. Please try agai
 SAVE_SECONDS = 10  # the most a save after the person left may take: shutdown must not hang
 MAX_AT_ONCE = 3  # answers one person may have being written at the same time
 BUSY_MESSAGE = "The assistant is busy right now. Please try again in a moment."
+DAILY_LIMIT_MESSAGE = "The AI allowance for today is used up. It works again after the reset."
 
 
 def sse(event: str, data: dict[str, Any]) -> bytes:
@@ -119,6 +120,7 @@ async def stream_answer(
     finished: Finished | None = None
     outcome = "error"  # until it is known to be better
     error_message = FAILED_MESSAGE
+    error_code = "provider_unavailable"
     saved = False
     try:
         yield sse(
@@ -159,9 +161,11 @@ async def stream_answer(
                         finished = event
             finally:
                 await events.aclose()  # type: ignore[attr-defined]
-        except (ProviderBusy, ProviderRejected):
+        except (ProviderBusy, ProviderRejected) as problem:
             log.warning("the model could not be used for an answer")
             outcome, error_message = "error", BUSY_MESSAGE
+            if isinstance(problem, ProviderBusy) and problem.daily_limit:
+                error_code, error_message = "ai_limit_reached", DAILY_LIMIT_MESSAGE
         except Exception:
             log.exception("writing an answer failed")
             outcome = "error"
@@ -188,7 +192,7 @@ async def stream_answer(
         for citation in citations:
             yield sse("citation", _citation_event(citation))
         if outcome == "error":
-            yield sse("error", {"code": "provider_unavailable", "message": error_message})
+            yield sse("error", {"code": error_code, "message": error_message})
         else:
             yield sse(
                 "done",

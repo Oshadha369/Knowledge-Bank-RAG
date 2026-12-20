@@ -45,6 +45,11 @@ EMBED_BUSY = (
     "We couldn't finish getting this book ready for questions because the helper is busy. "
     "Please try again in a moment."
 )
+EMBED_DAILY_LIMIT = (
+    "We couldn't finish getting this book ready because today's AI allowance is used up. "
+    "Your book is kept and what was done is saved. Please try again after it resets "
+    "(see AI usage)."
+)
 EMBED_FAILED = (
     "We couldn't get this book ready for questions. Your original file is kept. "
     "Please try again later."
@@ -95,6 +100,11 @@ async def process_document(
             runtime, user_id, document_id, book.name, deadline=job_deadline(runtime, started)
         )
     except ProviderBusy as problem:
+        if problem.daily_limit:
+            # A day's allowance cannot come back in seconds: waiting and retrying only wastes the
+            # job. End the book now; "Try again" continues where this stopped.
+            await _fail(runtime, user_id, document_id, EMBED_DAILY_LIMIT, internal="daily_limit")
+            return
         await _retry_or_fail(runtime, user_id, document_id, problem, EMBED_BUSY, last_attempt)
         return
     except ProviderRejected:
