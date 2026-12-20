@@ -1,0 +1,26 @@
+# Caddy (Apache-2.0) in front of the API on the Oracle Cloud machine. It gets and renews a free
+# Let's Encrypt certificate for {$KB_DOMAIN} by itself and passes requests to the API container.
+# Only the API is reachable through it; the worker and Valkey have no public ports.
+{$KB_DOMAIN} {
+	encode zstd gzip
+
+	# Streamed chat answers must not be held back: send each piece to the browser at once.
+	reverse_proxy api:8000 {
+		flush_interval -1
+		# Chat answers can take a while; do not cut a quiet stream early.
+		transport http {
+			response_header_timeout 120s
+		}
+	}
+
+	# The API sets its own security headers; add only what a proxy should.
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+
+	log {
+		output stdout
+		format json
+	}
+}

@@ -12,6 +12,9 @@ browser -> Vercel (web) -> https tunnel address -> your computer: API + worker +
                                                     '-> Gemini (models)
 ```
 
+> A fixed-address alternative that does not need your computer, prepared but not deployed: see
+> [oracle-deployment.md](oracle-deployment.md).
+
 ## What this means in practice
 
 - **Your computer must be on, awake and online** whenever someone uses the app. When it sleeps,
