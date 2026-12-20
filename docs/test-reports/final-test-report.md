@@ -155,10 +155,10 @@ checked.
 ## 10. Known issues and remaining risks
 
 - Real-model answer score at word weight 0.2 not re-measured (free embedding quota).
-- No reranker (owner decision open).
+- No reranker (decided against for version 1, D-69).
 - Scanned PDFs are refused (no OCR).
-- The Gemini free key may use content to improve Google products; only test files are used. Real
-  people's files need a different decision (P-13, Q-04).
+- The Gemini free key may use content to improve Google products; the owner accepts this for
+  personal use (D-69).
 - Not tested: deployed system, load, screen reader, real Safari and Edge, real phones, the
   tunnel's stability, the real Supabase backup login.
 - Stopping a running answer works only with one API process (D-59).

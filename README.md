@@ -96,8 +96,11 @@ Results: [final test report](docs/test-reports/final-test-report.md).
 
 ## Deployment
 
-Free tiers only: web on Vercel, API and worker on your own machine behind a free tunnel,
-Supabase, Cloudflare R2, Gemini free key. See [beta hosting](docs/beta-hosting.md),
+Free tiers only: web on Vercel, API and worker on your own machine behind a free tunnel
+(Cloudflare quick tunnel; the web app on Vercel needs a public address for the API, so the tunnel
+stays; running the web app on the same machine would not need one), Supabase, Cloudflare R2, and
+the Gemini free key. The app is built for personal use: on the free key Google may use the text
+sent to it, so do not upload documents you would not want that for. See [beta hosting](docs/beta-hosting.md),
 [accounts setup](docs/accounts-setup.md), [runbook](docs/runbook.md) and the
 [go-live checklist](docs/go-live-checklist.md). Nothing is deployed without the owner's approval.
 
@@ -115,4 +118,4 @@ See the [OWASP checklist](docs/owasp-checklist.md).
 
 ## Licence
 
-No licence has been chosen yet. Until the owner adds one, all rights are reserved.
+[MIT](LICENSE).

@@ -7,9 +7,9 @@ only after checking it on the real thing. BE-10 prepared this list; none of it i
 ## Decisions the owner must make (DESIGN.md section 14)
 
 - [x] **P-17 Hosting** decided, free plans only: Vercel Hobby (web), the API, worker and queue store on your own computer in Docker behind a free tunnel (D-65, `docs/beta-hosting.md`). Still to do: choose a stable tunnel address, create the Vercel project (`docs/accounts-setup.md`).
-- [ ] **P-10 / P-13 / Q-04** Gemini: paid key only for real people's files; who the app is for
-      (the free tier may let Google read content; apps for under-18s and unpaid use in Europe are
-      barred).
+- [x] **P-10 / P-13 / Q-04** Gemini: decided 20 December 2026 (D-69): the free key stays, for the
+      owner's personal use. Google may use the text sent. If other people are ever invited, decide
+      again (the free tier is not allowed for apps for under-18s or for unpaid use in Europe).
 - [ ] **P-15** How confirmation emails reach people (custom SMTP on Supabase).
 - [ ] **P-18** Error tracking (Sentry) and **P-19** load-test tool.
 - [ ] Production settings: `KB_API_DOCS=false` (hides `/docs`, `/redoc`, `/openapi.json`); the address
@@ -27,7 +27,7 @@ only after checking it on the real thing. BE-10 prepared this list; none of it i
 - [ ] Cloudflare R2 bucket (private), access keys with access to that bucket only, CORS rule that
       allows `PUT` from the web app's address only, lifecycle rule expiring `staging/` after a
       day, versioning or replication for backups.
-- [ ] Gemini key in `apps/api/.env` (a free key means test files only); the real clients run once and adjusted (DESIGN.md
+- [ ] Gemini key in `apps/api/.env` (a free key: personal use only, D-69); the real clients run once and adjusted (DESIGN.md
       D-57 and D-58 say they have never been run against Google).
 - [ ] Scheduled database backup (D-67, `docs/runbook.md` section 4): settings file outside the repository,
       passphrase written down safely, one manual run exits 0, task registered, one backup opened and

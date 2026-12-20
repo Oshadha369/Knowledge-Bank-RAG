@@ -45,8 +45,8 @@ Hosting for the beta (DESIGN.md D-65): the API, worker and Valkey run on the own
 and the account steps in [accounts-setup.md](../accounts-setup.md). The architecture is described
 in the [technical documentation](../technical-documentation/architecture.md).
 
-**Cost rule.** The owner uses free tiers only. The Gemini free key is for test files; real
-people's files must not go through it (open questions P-13 and Q-04 in DESIGN.md).
+**Cost rule.** The owner uses free tiers only. The Gemini free key is kept for personal use
+(D-69); other people's files should not go through it.
 
 ## 3. User management
 
@@ -237,12 +237,12 @@ python -m uv run pytest -q -W error   # needs: docker compose up -d db cache
 
 Work through [go-live-checklist.md](../go-live-checklist.md). The open decisions that block it:
 
-- **Gemini terms.** A free key may use submitted content to improve Google products; the owner has
-  chosen to keep the free key for test files only. Real people's files need a different decision
-  (DESIGN.md P-13, Q-04).
+- **Gemini terms.** A free key may use submitted content to improve Google products. The owner has
+  decided (D-69) to keep the free key because the app is for personal use. Inviting other people
+  to upload files needs a new decision (DESIGN.md P-13, Q-04).
 - **Privacy policy and terms** are drafts ([privacy](../privacy-policy-DRAFT.md),
   [terms](../terms-DRAFT.md)); they need the owner's review.
 - **First deployment checks:** CSP against real addresses, Task Scheduler registration, `pg_dump`
   version against Supabase's, the backup login, one Sentry event's privacy view.
 - **Stable tunnel address** for the API (Tailscale Funnel or ngrok free; untested).
-- Whether to add a reranker (open owner decision; see the [RAG pipeline](../rag-pipeline/rag-pipeline.md)).
+- A reranker is not used in version 1 (D-69); see the [RAG pipeline](../rag-pipeline/rag-pipeline.md).

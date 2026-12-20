@@ -18,9 +18,9 @@ browser -> Vercel (web) -> https tunnel address -> your computer: API + worker +
   the app shows its "cannot reach the server" message.
 - **Supabase free projects pause after about a week without use.** Open the project in the
   dashboard and restore it if it paused.
-- **Gemini free key: test files only** (DESIGN.md Q-04, P-13). Google may use what a free key
-  receives. Do not let real people upload real documents until that is decided. A paid key is not
-  allowed by the no-paid rule, so this stays open.
+- **Gemini free key, personal use** (DESIGN.md D-69). Google may use what a free key receives. The
+  owner accepts that for their own books. Do not invite other people to upload their documents
+  while the free key is in use; that would need a new decision.
 - Free-tier limits change. Read each service's current page before you rely on it.
 - Nothing starts by itself. D-19 still holds: no deployment without the owner's say.
 

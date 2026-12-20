@@ -365,7 +365,7 @@ place but never the question or the book text.
 | Embedding model | `KB_EMBEDDING_MODEL` | Dimensions are fixed at 768 in `db/models.py` and migration 0001; run `reembed` |
 | Another embedding provider | Implement `EmbeddingProvider` (`embeddings/provider.py`), choose it in `embeddings/service.py` (where `GeminiEmbedder` is built) and `config.py` | Keep 768 dimensions or migrate |
 | Meaning/word balance, candidates, passages | `rag/retrieval.py` constants; `KB_RETRIEVAL_*` | `tests/rag/test_units.py` pins `WORD_WEIGHT`; re-measure with `tests/rag/test_real_models.py` |
-| Add a reranker | Between `retrieve` and `build_prompt` in `rag/service.py` | Needs the owner's decision (D-68); measure first |
+| Add a reranker | Between `retrieve` and `build_prompt` in `rag/service.py` | Decided against for version 1 (D-69); measure first if revisited |
 | Prompt wording | `rag/prompt.py` | Re-run the real-model evaluation; keep the escaping |
 | Answer model | `KB_ANSWER_MODEL`, or a class with `stream` and `complete` (`rag/model.py`) | |
 | Citation rules | `rag/citations.py`, `RagService._check` | `tests/rag/test_units.py`, `test_service.py` |
