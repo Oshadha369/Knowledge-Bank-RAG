@@ -70,3 +70,10 @@ def test_a_report_is_the_share_of_correct_answers() -> None:
         report.recall == 1.0 and report.citation_accuracy == 0.5 and report.refusal_accuracy == 0.5
     )
     assert PASS_MARK == 0.85 and NOT_FOUND
+
+
+def test_a_question_with_several_right_pages_accepts_any_of_them() -> None:
+    several = Question("q", "Plants", pages=(2, 5))
+    assert several.accepts(2) and several.accepts(5) and not several.accepts(3)
+    assert Question("q", "Plants", 4).accepts(4) and not Question("q", "Plants", 4).accepts(1)
+    assert Question("q", "Plants").accepts(99)

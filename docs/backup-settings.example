@@ -1,0 +1,22 @@
+# Copy this file OUTSIDE the repository (for example C:\Users\<you>\kb-backup\settings.env),
+# fill it in, and keep it private. Never commit the filled-in copy. One NAME=value per line.
+
+# The database to back up: the Supabase "Session pooler" or direct connection details.
+PGHOST=
+PGPORT=5432
+# A login that can read every row ignoring row-level security (docs/runbook.md section 4).
+PGUSER=
+PGPASSWORD=
+PGDATABASE=postgres
+PGSSLMODE=require
+
+# Locks every backup. At least 12 characters. If you lose it the backups cannot be opened.
+KB_BACKUP_PASSPHRASE=
+
+# Where the locked backups go. Must be outside the repository; an external drive or a synced
+# folder gives protection if this computer fails.
+KB_BACKUP_FOLDER=
+
+# Optional. Defaults: keep 14 days (the newest 3 always stay), PostgreSQL 17 tools.
+# KB_BACKUP_KEEP_DAYS=14
+# KB_PG_IMAGE=postgres:17

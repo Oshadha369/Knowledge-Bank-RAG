@@ -136,6 +136,23 @@ The tests use locally made keys, so they need no Supabase account. They do need 
 `docker compose up -d db cache`. Tests fail (never skip) without it. Set `KB_TEST_VALKEY_URL` if
 yours is not on port 16379.
 
+## Measuring answer quality with the real models
+
+`tests/rag/test_real_models.py` runs the real pipeline (Gemini embeddings and answers) on three
+public-domain books and prints the share of questions answered with the right page cited, and where
+the right page ranks for meaning search, word search and both. It is off by default (marker
+`real_models`) because it spends the Gemini quota (about 6 minutes; on the free tier it can hit the
+per-minute limit) and needs the books from `spikes/be-0/README.md`. Results and what they mean:
+[DESIGN.md](../../DESIGN.md) D-68.
+
+```bash
+KB_REAL_EVAL_DATA=<folder with the three PDFs> KB_GEMINI_API_KEY=... \
+KB_REAL_EVAL_OUT=<a json file outside the repository> \
+python -m uv run pytest tests/rag/test_real_models.py -m real_models -s
+```
+
+Use only public-domain files: on Google's free tier what is sent may be used to improve its products.
+
 ## Rules for new code
 
 - Routers handle HTTP only, services hold the rules, repositories hold the SQL.

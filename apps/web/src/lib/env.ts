@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 const envSchema = z.object({
-  /** "mock": MSW answers every API call. "real": call the backend (not available yet). */
+  /** "mock": MSW answers every API call. "real": call the backend (apps/api). */
   NEXT_PUBLIC_API_MODE: z.enum(["mock", "real"]).default("mock"),
   NEXT_PUBLIC_API_BASE_URL: z.string().min(1).default("/api/v1"),
   /** Public by design: the sign-in service address and its publishable key (never the secret key). */

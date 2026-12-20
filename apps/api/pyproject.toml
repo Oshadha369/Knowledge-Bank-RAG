@@ -35,8 +35,11 @@ pythonpath = ["src"]
 testpaths = ["tests"]
 # Tests marked `libreoffice` need the real program, which only the worker image has: run them with
 # `pytest -m libreoffice` there. The rest run anywhere.
-markers = ["libreoffice: needs LibreOffice installed (worker image)"]
-addopts = "-m 'not libreoffice'"
+markers = [
+  "libreoffice: needs LibreOffice installed (worker image)",
+  "real_models: spends the Gemini quota and needs the public-domain books (tests/rag/test_real_models.py)",
+]
+addopts = "-m 'not libreoffice and not real_models'"
 
 [tool.ruff]
 line-length = 100
