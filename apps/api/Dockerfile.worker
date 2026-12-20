@@ -1,0 +1,32 @@
+# The worker image on its own, for hosts that cannot pick a build stage from one Dockerfile
+# (Railway builds the last stage of the Dockerfile it is given). Keep it in step with the `base`
+# and `worker` stages of ./Dockerfile; docker compose still uses those stages directly.
+FROM python:3.11-slim
+
+COPY --from=ghcr.io/astral-sh/uv:0.13.15 /uv /usr/local/bin/uv
+
+ENV UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    PYTHONUNBUFFERED=1
+
+WORKDIR /app
+COPY pyproject.toml uv.lock ./
+RUN uv sync --frozen --no-dev
+
+COPY src ./src
+COPY alembic.ini ./
+COPY migrations ./migrations
+
+# LibreOffice (MPL-2.0), unmodified and as a separate program, turns Word, Excel, PowerPoint, text
+# and Markdown files into pages.
+USER root
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        libreoffice-writer-nogui libreoffice-calc-nogui libreoffice-impress-nogui \
+        fonts-dejavu-core fonts-liberation \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --system --create-home app
+USER app
+ENV KB_SOFFICE_PATH=/usr/bin/soffice \
+    PYTHONPATH=/app/src
+CMD ["/app/.venv/bin/python", "-m", "kb_api.ingestion.worker"]
