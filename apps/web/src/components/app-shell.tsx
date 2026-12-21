@@ -15,6 +15,7 @@ import { AccountLinks } from "@/features/account";
 import { NotesLink } from "@/features/annotations";
 import { BookSearchForm } from "@/features/documents";
 import { ShelfNav } from "@/features/shelves";
+import { BrandMark } from "@/components/brand-mark";
 import { Button } from "@/components/ui/button";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
@@ -22,7 +23,7 @@ import { RouteTracker } from "@/lib/in-app-history";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { cn } from "@/lib/utils";
 
-const BRAND = "flex min-h-11 items-center font-heading text-xl font-bold text-foreground";
+const BRAND = "flex min-h-11 items-center gap-2 font-heading text-xl font-bold text-foreground";
 
 /**
  * The assistant beside the page. It reads the remembered width once, when it opens. Feeding the width
@@ -97,13 +98,17 @@ export function AppShell({ children }: { children: ReactNode }) {
         <Button variant="outline" onClick={() => setMenuOpen(true)}>
           <Menu aria-hidden="true" /> Shelves
         </Button>
-        <Link href="/library" className={BRAND}>
+        <Link href="/library" className={cn(BRAND, "text-lg")}>
+          <BrandMark className="size-8" />
           Knowledge Bank
         </Link>
       </header>
       <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
         <SheetContent side="left" className="w-80 max-w-[90vw] gap-4 overflow-y-auto p-4">
-          <SheetTitle className={BRAND}>Knowledge Bank</SheetTitle>
+          <SheetTitle className={BRAND}>
+            <BrandMark />
+            Knowledge Bank
+          </SheetTitle>
           <SheetDescription className="sr-only">Choose a shelf</SheetDescription>
           <BookSearchForm onDone={() => setMenuOpen(false)} />
           <ShelfNav onNavigate={() => setMenuOpen(false)} />
@@ -115,6 +120,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="flex min-h-0 flex-1">
         <aside className="hidden w-72 shrink-0 flex-col gap-4 border-r border-border p-4 lg:flex lg:overflow-y-auto">
           <Link href="/library" className={BRAND}>
+            <BrandMark />
             Knowledge Bank
           </Link>
           <BookSearchForm />
