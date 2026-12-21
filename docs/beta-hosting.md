@@ -25,7 +25,8 @@ browser -> Vercel (web) -> https tunnel address -> your computer: API + worker +
   owner accepts that for their own books. Do not invite other people to upload their documents
   while the free key is in use; that would need a new decision.
 - Free-tier limits change. Read each service's current page before you rely on it.
-- Nothing starts by itself. D-19 still holds: no deployment without the owner's say.
+- A merge into `main` deploys the web app on Vercel by itself (DESIGN.md D-71). Nothing else does:
+  the API and the worker start only when you start them (D-19).
 
 ## 1. Fill `apps/api/.env`
 
